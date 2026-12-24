@@ -1,5 +1,5 @@
-// Everything visitors make (accounts, sessions, likes, comments) is kept in
-// Postgres. Only lib/community.ts runs queries; lib/session.ts picks the database.
+// Everything visitors make (accounts, sessions, likes, comments, who is in the
+// concert hall) is kept in Postgres. Only lib/community.ts and lib/hall.ts run queries; lib/session.ts picks the database.
 
 export type Row = Record<string, unknown>;
 
@@ -34,6 +34,12 @@ export const SCHEMA = [
     created_at timestamptz NOT NULL DEFAULT now()
   )`,
   `CREATE INDEX IF NOT EXISTS comments_piece_idx ON comments (piece_id, created_at DESC)`,
+  // Who is in the concert hall: a random id per browser tab and when it last checked in. Nothing else.
+  `CREATE TABLE IF NOT EXISTS hall_listeners (
+    id uuid PRIMARY KEY,
+    seen_at timestamptz NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS hall_listeners_seen_idx ON hall_listeners (seen_at)`,
 ];
 
 /** `db`, with the tables made before its first query. */

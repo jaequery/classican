@@ -3,9 +3,10 @@
 One screen of classical music, almost all of it public domain, for studying and deep work. The only interface is one
 borderless strip along the bottom edge, on a dark gradient that rises out of the painting like film
 subtitles: the piece's title and composer on the left, previous, play/pause and next in the centre,
-and like, comments, volume, details and a "⋯" menu on the right. Behind it is an original pixel
-painting of the piece that is playing: Greek dancers for Satie's Gymnopédie, Verlaine's moonlit park
-for Clair de lune, Bach's two-keyboard harpsichord, and so on. While music plays, a short fact about
+and like, comments, volume, details and a "⋯" menu on the right. Behind it is an original
+painting of the piece that is playing, in brushwork and light that follow the music: Greek dancers for Satie's Gymnopédie, Verlaine's moonlit park
+for Clair de lune, Bach's two-keyboard harpsichord, and so on. The light swells with the music,
+water moves with the low notes, stars and glints catch the high ones, and new notes ripple the lake. While music plays, a short fact about
 the piece's history comes every 40 seconds or so: the painting dims gently around the thing the fact
 is about, and the words sit beside that pool of light for a few seconds before the light returns.
 A piece that tells a story follows it as it plays: when the Moldau reaches the forest hunt, the
@@ -15,7 +16,8 @@ Listeners can make an account to like pieces and leave comments on them; everyon
 One line of plain text along the top says what changed on the site lately, marked "New" and dated; ×
 dismisses it until the next update. The dismiss button has the same 44×44-pixel target as the player
 controls, with space beside it for the message to wrap and stay readable in narrower windows.
-No search, no other pages.
+No search, no other pages. One door: "Tonight's concert", under the piece's title, opens the concert hall,
+where everyone listening hears the same programme at the same moment (see below).
 
 ## Run
 
@@ -104,6 +106,53 @@ anonymous CORS, which upload.wikimedia.org allows; a new music host must send
 the host as well; playing again within the first 30 seconds of a piece repeats an intro that was
 cut off or had not yet begun.
 
+## Tonight's concert
+
+The site opens on solo shuffle. "Tonight's concert", the pill under the piece's title, opens the hall,
+and "Leave the hall" in the same place returns to solo listening, carrying on from the piece that was
+playing, with previous, next and seeking back as before. A link ending in `?hall` (for example
+`https://…/?hall`) opens the hall directly; browsers still want one tap before sound, so the stage
+shows a "Take your seat" button until the music starts.
+
+In the hall, red curtains frame the painting on a stage, the programme's title and your place in it
+sit at the top, and along the bottom is the audience: one head for each person really in the hall,
+you in the middle of the front row, as many as fit (three rows on wide screens, one on phones). The
+line under the title gives the true number, or "You have the hall to yourself" when you are alone;
+nobody is ever made up. The curtains open as you come in and close between programmes; with reduced
+motion they are simply open. Facts and story cards stay on the stage, clear of the heads.
+
+Concerts run back to back, so the door is never closed. The programmes in `lib/site.ts`
+(`programmes`) play in turn, round and round, from a fixed start (`CONCERT_EPOCH` in `lib/concert.ts`):
+30 seconds with the curtain closed before each programme, then its pieces with 8 seconds between
+them. What is on at any moment is worked out from the time alone, using each recording's exact
+length from `lib/durations.ts`, so no realtime service is involved. The time is the server's: every
+check-in returns the server's clock and the page corrects its own by it. The player keeps within
+about 2 seconds of the live moment, seeking only when it drifts further. There is no previous, next
+or seeking in the hall (the buttons step aside and the arrow keys and media keys rest); pause works,
+and play rejoins at the live moment. Mute, volume, likes, comments and details work as usual, and
+the radio host stays silent. A recording that fails to load leaves a quiet stage, and the hall picks
+up at the next piece, still in time.
+
+Counting the audience: each tab in the hall makes up a random id (kept for the tab's life, so a
+reload is one seat) and posts it to `/api/hall` every 30 seconds, and once more on leaving. The
+`hall_listeners` table keeps only that id and when it last checked in; a tab not heard from for
+90 seconds has left, and those rows are deleted as others check in. No names, accounts or
+addresses are stored. Ids must be random UUIDs, each address gets 120 requests a minute (counted in
+memory, under a hash), and the table stops seating newcomers at 5,000. If the count can't be had,
+it is hidden and the music plays on.
+
+To add a programme, add an entry to `programmes` in `lib/site.ts` with a title and 6 or 7 piece ids
+from the playlist, in running order (an id is `pieceId` of the track, for example
+`"claude-debussy-clair-de-lune"`). Aim for 30 to 60 minutes. Every piece needs its exact length in
+`lib/durations.ts` (run `npm run envelopes` after adding a recording). `npm test` checks that each
+piece exists and has a length, and that each programme has 6 or 7 pieces and runs 30 to 60 minutes.
+Adding, removing or reordering programmes shifts what is playing for everyone from then on, which
+is fine; there is nothing else to migrate.
+
+```sh
+npm test           # programme timing (lib/concert.ts) and audience counting (lib/hall.ts), with the rest
+```
+
 ## Accounts, likes and comments
 
 On the right of the strip are a heart (“Like”) and a speech bubble (“Comments”), each with its count for the piece now
@@ -139,7 +188,7 @@ The Sign in and Create an account switches have at least 44×44-pixel tap target
 
 Everything listeners make is kept in Postgres on Neon, connected through Vercel's Neon integration,
 which sets `DATABASE_URL` (`POSTGRES_URL` also works). The tables (`users`, `sessions`, `likes`,
-`comments`, in `lib/db.ts`) are created on the first request if they aren't there yet, so there is no
+`comments` and the hall's `hall_listeners`, in `lib/db.ts`) are created on the first request if they aren't there yet, so there is no
 migration step. To run the site locally with accounts, put a Neon connection string (a dev branch, not
 production) in `.env.local` as `DATABASE_URL`; without one, the music plays but signing in fails.
 Passwords are stored as salted scrypt hashes, and sign-ins as a hash of an httpOnly cookie that lasts
@@ -157,6 +206,8 @@ npm test           # account, like and comment rules (lib/community.ts), on an i
 - Playfair Display SemiBold (titles) and Source Serif 4 Medium/SemiBold (everything else) are self-hosted
   from `app/fonts/` (SIL Open Font License, `app/fonts/*-OFL.txt`), falling back to Georgia and serif
 - No remote images, fonts or icons. The paintings are drawn in code and the icons are inline SVG
+- The paintings are lit with WebGL (`lib/painter.ts`); without it, or if the GPU drops the context, they show as plain pixel paintings
+- Nothing listens to the audio itself: each recording's loudness is measured ahead of time into `public/envelopes/`
 
 ## Changing things
 
@@ -164,11 +215,17 @@ npm test           # account, like and comment rules (lib/community.ts), on an i
 | --- | --- |
 | Name, tagline, description | `lib/site.ts` (`name`, `tagline`, `description`) |
 | Playlist | `lib/site.ts` (`tracks`) |
+| Tonight's concert: programmes | `lib/site.ts` (`programmes`) |
+| The hall's timing: start, pauses, interval | `lib/concert.ts` (`CONCERT_EPOCH`, `PIECE_GAP`, `INTERVAL`) |
+| Audience heartbeat and expiry | `lib/hall.ts` (`HEARTBEAT_SECONDS`, `EXPIRE_SECONDS`) |
 | Facts about each piece | `lib/site.ts` (`facts` on each track) |
 | The story a piece tells, and when | `lib/site.ts` (`story` on each track) |
 | Time from one fact to the next | `lib/site.ts` (`factSeconds`) |
 | What's new in the top bar, and its date | `lib/site.ts` (`update`; leave it out to hide the bar) |
 | Paintings | `lib/paintings.ts` |
+| A painting's light, water and subject | `lib/paintings.ts` (`look` on each painting) |
+| How the paintings are lit | `lib/painter.ts` (shaders), `components/Scene.tsx` (how the light follows the music) |
+| Loudness of each recording, and its duration | `public/envelopes/<piece id>.json`, `lib/durations.ts`, both written by `npm run envelopes` |
 | Palette of the frame | `app/globals.css` (`:root`) |
 | What the radio host is told, and the model | `lib/commentary.ts` (`COMMENTARY_MODEL` overrides the model) |
 | The host's voice and the music's dip | `lib/hostVoice.ts` (`HOST_VOICE_MODEL`, `HOST_VOICE`), `DUCK` in `components/Player.tsx` |
@@ -180,7 +237,18 @@ npm test           # account, like and comment rules (lib/community.ts), on an i
 **Adding a piece.** A piece's likes and comments are kept under an id made from its composer and
 title (`pieceId` in `lib/site.ts`), so renaming a piece leaves them behind. Append an entry to `tracks` with `title`, `composer`, `performer`, the Commons
 file page as `source`, the `ogg` and `mp3` URLs, the id of its `painting`, and its `facts`. Use only
-recordings whose licence allows it.
+recordings whose licence allows it. Then measure the recording, so its painting can follow it:
+
+```bash
+npm run envelopes              # measures every piece that has no envelope yet
+npm run envelopes -- swan      # only pieces whose id contains "swan"
+npm run envelopes -- --all     # every piece again, e.g. after changing a recording
+```
+
+This needs `ffmpeg` and a connection to upload.wikimedia.org. It downloads each Ogg one at a time
+(waiting when Commons asks it to slow down), and writes `public/envelopes/<piece id>.json` (ten
+frames a second of overall level, low band, high band and onset strength, plus the exact duration)
+and `lib/durations.ts`. Commit both. A piece without an envelope still plays, under a calm light.
 
 **Facts.** Each fact is a sentence or two a beginner can enjoy, and only something a source
 confirms. Word legends as stories. Give a fact a `motif` (a name from its painting's `motifs`) and
@@ -200,15 +268,36 @@ fact can point at in `motifs` as `[x, y, radius]` in art pixels. Give it an `alt
 picture: it becomes the background's accessible name. Add it to the `paintings` array with a new
 `PaintingId`.
 
+The page draws the same calls at five times that resolution (`PaintRaster`), so a painting never
+touches the buffer itself. The renderer then turns each fill's dither into smooth paint, adds brush
+relief, light and a vignette. Without a `look` a painting gets a soft light from above that swells
+with the music. Every painting has a `look`. It says where the light is (`light.at`, and `light.r`
+only if its moon or lamp is drawn as a whole, unhidden disc, for a halo and rays; a crescent or a
+sun half below the horizon gets no `r`), where water begins (`water.y`, with `ripple` for where note
+onsets ripple from and `path` for a glittering path under the light), which palette colours make the
+`subject` (it keeps still on the water and gets a rim of light), and the line above which `stars`
+twinkle. A picture with no scene to light says why in `none` instead. Swan Lake's is the worked
+example. Shapes have to hold up at 5×: move things by fractions of a pixel (no `Math.round` on a
+`wave`), and let `ellipse` and `fracture` keep circles round and planes' shared edges closed. To check every painting, render a contact sheet:
+`TOOLS_DIR=<dir with playwright and esbuild> node scripts/contact-sheet/contact-sheet.mjs`
+(it exits 1 if any picture comes out black, blown out or flat, or has neither `light` nor `none`).
+
 **Frame palette.** The chrome uses four tokens only: `--canvas` #181818, `--surface` #262626,
 `--ink` #FAFAFA and `--muted` #A3A3A3. Colour belongs to the paintings.
 
 ## Motion
 
-While music plays the painting drifts a little faster; paused, it settles, and facts pause too.
+While music plays the painting drifts a little faster and its light follows the recording: level
+drives the glow and rays, the low band the water, the high band glints and stars, onsets the
+ripples. The envelope is read at the audio element's position, so a seek lands on the right light.
+Every reaction is smoothed (rising over no less than 70 ms, falling over about half a second), so
+nothing flashes. Paused, the painting and its light settle, and facts pause too. The painting stops
+drawing while the tab is hidden, and draws at a lower resolution on a device that can't hold 30
+frames a second.
 When the piece changes, its painting dissolves in and its facts start again from the first. On a
 narrow screen the painting pans so the lit motif stays in view above the player. Under
-`prefers-reduced-motion` nothing moves: paintings change with an instant swap, the light and the
+`prefers-reduced-motion` the painting keeps its brushwork and light but nothing moves: no pulsing,
+ripples or drift; paintings change with an instant swap, the light and the
 words appear without fading, and hover changes are immediate.
 
 ## Audio sources

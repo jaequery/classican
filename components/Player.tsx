@@ -18,6 +18,17 @@ const OUTRO_MARGIN = 2;
 const DUCK_RAMP = 0.4;
 /** How many of the host's segments are kept, so a piece's intro and its outro need no second request. */
 const VOICES_KEPT = 6;
+/** In the hall, drift from the live moment beyond this many seconds is corrected with a seek; less is left alone. */
+const DRIFT = 2;
+/** Seconds between the hall's checks on the live moment, and the least time between two corrective seeks. */
+const SYNC_EVERY = 0.5;
+const SEEK_GAP = 3;
+
+/**
+ * What the concert hall is doing now: the piece of `tracks` that is on, `offset` seconds in; or,
+ * between pieces (`playing: false`), the piece to come. `index` is null if it isn't in `tracks`.
+ */
+export type Live = { index: number | null; offset: number; playing: boolean };
 
 /** What the host says, as words for the caption and the same words spoken. */
 type Segment = { text: string; bytes: ArrayBuffer; buffer?: Promise<AudioBuffer | null> };
@@ -57,6 +68,15 @@ type Props = {
   details?: ReactNode;
   /** Kept at the seconds played into the loaded piece, so the painting can follow its story. */
   clock: RefObject<number>;
+  /**
+   * In the concert hall: what is live. Everyone hears the same moment, so previous, next and
+   * seeking are off, play rejoins the live moment, and the radio host stays silent.
+   */
+  live?: (() => Live) | null;
+  /** Lets controls outside the strip (the hall's "Take your seat") start the music. */
+  remote?: RefObject<{ play: () => void } | null>;
+  /** The door to the concert hall, under the piece's title. */
+  door?: ReactNode;
 };
 
 /**
@@ -65,7 +85,7 @@ type Props = {
  * once before any repeats; then the deck is reshuffled. A piece that fails
  * to load is skipped, and if every piece fails the player says so quietly.
  */
-export function Player({ tracks, index, onPlayingChange, onTrackChange, actions, dates, details, clock }: Props) {
+export function Player({ tracks, index, onPlayingChange, onTrackChange, actions, dates, details, clock, live = null, remote, door }: Props) {
   const playerRef = useRef<HTMLElement>(null);
   const moreRef = useRef<HTMLDivElement>(null);
   const moreId = useId();
@@ -107,6 +127,14 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
   const introPending = useRef(false); // the intro is being fetched or decoded
   const outro = useRef<{ next: number; voice: Voiced | null; started: boolean } | null>(null);
   const announced = useRef<number | null>(null); // the piece the last outro introduced
+  const liveRef = useRef(live); // the hall's live moment, while in the hall
+  const inHall = live !== null;
+  const held = useRef(false); // the hall paused the music itself, between pieces
+  const failed = useRef<number | null>(null); // in the hall, the piece whose recording would not load
+  const lastSeek = useRef(0);
+  const [stage, setStage] = useState<"" | "between" | "failed">(""); // the hall's quiet stage, and why
+  /** The radio host speaks only in solo listening, and only if switched on. */
+  const hosting = () => hostEnabledRef.current && liveRef.current === null;
 
   const track = tracks[index];
 
@@ -148,7 +176,7 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
 
   /** Tell the listener once a visit why the host is off air, if this segment is still wanted. */
   const offAir = useCallback((reason: string, segment: number) => {
-    if (!hostEnabledRef.current || segment !== speech.current || offAirShown.current.has(reason)) return;
+    if (!hosting() || segment !== speech.current || offAirShown.current.has(reason)) return;
     offAirShown.current.add(reason);
     console.warn(`classican host: ${reason}`);
     setOnAir({ text: reason, off: true });
@@ -158,7 +186,7 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
   /** The host's words and voice for a piece (and the one after it, for an outro), fetched once. Null if the host has none. */
   const line = useCallback(
     (kind: "intro" | "outro", i: number, next?: number) => {
-      if (!hostEnabledRef.current) return Promise.resolve(null);
+      if (!hosting()) return Promise.resolve(null);
       const segment = speech.current;
       const params = new URLSearchParams({ kind, piece: pieceId(tracks[i]) });
       if (next !== undefined) params.set("next", pieceId(tracks[next]));
@@ -303,7 +331,7 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
     (v: Voiced, level: number, kind: "intro" | "outro") => {
       const g = graph.current;
       const { volume, muted } = levels.current;
-      if (!hostEnabledRef.current || muted || volume === 0) return false;
+      if (!hosting() || muted || volume === 0) return false;
       if (!g || !wired.current || g.ctx.state !== "running") {
         offAir("The host can't be heard in this browser right now.", speech.current);
         return false;
@@ -399,6 +427,8 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
     else if (graph.current?.ctx.state !== "running") graph.current?.ctx.resume().catch(() => {});
     if (want.current) return;
     setWant(true);
+    // In the hall, play rejoins the concert at the live moment.
+    if (liveRef.current) return syncRef.current(true);
     if (!audio.src || audio.error) load(indexRef.current);
     start();
   }, [ensureGraph, load, setWant, start]);
@@ -421,9 +451,12 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
   }, [pause]);
 
   const toggle = useCallback(() => (want.current ? pause() : play()), [pause, play]);
+  useEffect(() => {
+    if (remote) remote.current = { play };
+  }, [play, remote]);
   const seek = (seconds: number) => {
     const audio = audioRef.current;
-    if (!audio || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
+    if (liveRef.current || !audio || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
     const position = Math.max(0, Math.min(seconds, audio.duration));
     audio.currentTime = position;
     clock.current = position;
@@ -431,11 +464,13 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
   };
 
   const next = useCallback(() => {
+    if (liveRef.current) return; // the hall decides what comes next
     history.current.push(indexRef.current);
     setHasPrevious(true);
     go(deck.current!.draw(indexRef.current));
   }, [go]);
   const prev = useCallback(() => {
+    if (liveRef.current) return;
     const before = history.current.pop();
     if (before === undefined) return;
     setHasPrevious(history.current.length > 0);
@@ -443,6 +478,96 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
     deck.current!.putBack(indexRef.current);
     go(before);
   }, [go]);
+
+  /**
+   * Follow the hall: load the piece that is live, keep within `DRIFT` seconds of the
+   * live moment (`force` seeks at once), and wait quietly between pieces, or after a
+   * recording that would not load, until the next one begins.
+   */
+  const syncHall = useCallback(
+    (force = false) => {
+      const audio = audioRef.current;
+      const now = liveRef.current?.();
+      if (!audio || !now) return;
+      const hold = () => {
+        if (audio.paused) return;
+        held.current = true;
+        audio.pause();
+        setLoading(false);
+      };
+      if (now.index === null) {
+        setStage("between");
+        return hold();
+      }
+      // Between pieces the next one is loaded and waits, so its title and painting are up before it begins.
+      if (now.index !== indexRef.current || !audio.src) {
+        failed.current = null;
+        switching.current = want.current && now.playing;
+        load(now.index);
+        force = true;
+      }
+      if (!now.playing) {
+        setStage("between");
+        return hold();
+      }
+      if (failed.current === now.index) return setStage("failed");
+      setStage("");
+      if (!want.current) return;
+      const length = audio.duration;
+      if (audio.readyState >= 1 && Number.isFinite(length) && now.offset >= length) return hold(); // the recording ran short: wait
+      const due = force || performance.now() - lastSeek.current > SEEK_GAP * 1000;
+      if (audio.readyState >= 1 && !audio.seeking && due && Math.abs(audio.currentTime - now.offset) > DRIFT) {
+        lastSeek.current = performance.now();
+        audio.currentTime = now.offset;
+        clock.current = now.offset;
+      }
+      if (audio.paused && !audio.ended) {
+        held.current = false;
+        switching.current = true;
+        start();
+      }
+    },
+    [clock, load, start],
+  );
+  const syncRef = useRef(syncHall);
+  const nextRef = useRef(next);
+  useEffect(() => {
+    syncRef.current = syncHall;
+    nextRef.current = next;
+  }, [next, syncHall]);
+
+  useEffect(() => {
+    liveRef.current = live;
+  }, [live]);
+
+  // Entering the hall: the host falls silent and the music joins the concert where it is.
+  // Leaving: solo listening carries on from this piece, or from the next if the stage was quiet.
+  useEffect(() => {
+    if (!inHall) return;
+    quiet();
+    outro.current = null;
+    announced.current = null;
+    setWant(true);
+    syncRef.current(true);
+    const timer = window.setInterval(() => syncRef.current(), SYNC_EVERY * 1000);
+    return () => {
+      window.clearInterval(timer);
+      liveRef.current = null;
+      const audio = audioRef.current;
+      const lost = failed.current !== null;
+      held.current = false;
+      failed.current = null;
+      setStage("");
+      if (!audio || !want.current) return;
+      // A recording that failed or has finished: deal the next. One waiting between pieces: play it.
+      if (lost || audio.ended) nextRef.current();
+      else if (audio.paused) {
+        switching.current = true;
+        start();
+      }
+    };
+    // Only on entering and leaving; the rest is read through refs.
+  }, [inHall]);
 
   useEffect(() => {
     levels.current.volume = volume;
@@ -509,7 +634,7 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
       const t = tracks[i];
       setStatus(`Now playing ${t.title} by ${t.composer}.`);
       // The host introduces the piece as it begins, unless the last outro already did.
-      if (hostEnabledRef.current && !introSaid.current) {
+      if (hosting() && !introSaid.current) {
         introSaid.current = true;
         introPending.current = true;
         const segment = speech.current;
@@ -524,6 +649,14 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
       }
     };
     const onError = () => {
+      if (liveRef.current) {
+        // A quiet stage until the next piece; the hall keeps time regardless.
+        failed.current = indexRef.current;
+        switching.current = false;
+        setLoading(false);
+        setStage("failed");
+        return;
+      }
       failures.current++;
       if (failures.current >= tracks.length) {
         failures.current = 0;
@@ -539,7 +672,7 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
     // Keep the controls honest when playback changes outside the page
     // (media keys, the OS player, headphones unplugged).
     const onPause = () => {
-      if (switching.current || audio.ended || audio.error || !want.current) return;
+      if (switching.current || held.current || audio.ended || audio.error || !want.current) return;
       setWant(false);
       hush();
     };
@@ -549,7 +682,7 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
       setElapsed(Math.floor(audio.currentTime));
       // Near the end, the host back-announces the piece and introduces the one the deck will deal next.
       const left = audio.duration - audio.currentTime;
-      if (!hostEnabledRef.current || !Number.isFinite(left) || audio.paused || left > OUTRO_PREFETCH) return;
+      if (!hosting() || !Number.isFinite(left) || audio.paused || left > OUTRO_PREFETCH) return;
       const i = indexRef.current;
       if (!outro.current) {
         const next = deck.current!.peek(i);
@@ -572,6 +705,9 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
     const onDuration = () => {
       setDuration(Number.isFinite(audio.duration) && audio.duration > 0 ? Math.floor(audio.duration) : null);
     };
+    // In the hall a piece joins at the live moment, not at its start; and its end waits for the next.
+    const onMeta = () => liveRef.current && syncHall(true);
+    const onEnded = () => !liveRef.current && next();
 
     // Metadata may already be ready when these listeners attach.
     onTime();
@@ -579,7 +715,8 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
 
     audio.addEventListener("waiting", onWaiting);
     audio.addEventListener("playing", onPlaying);
-    audio.addEventListener("ended", next);
+    audio.addEventListener("ended", onEnded);
+    audio.addEventListener("loadedmetadata", onMeta);
     audio.addEventListener("error", onError);
     audio.addEventListener("pause", onPause);
     audio.addEventListener("play", onPlay);
@@ -590,12 +727,13 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
       audio.removeEventListener("timeupdate", onTime);
       audio.removeEventListener("waiting", onWaiting);
       audio.removeEventListener("playing", onPlaying);
-      audio.removeEventListener("ended", next);
+      audio.removeEventListener("ended", onEnded);
+      audio.removeEventListener("loadedmetadata", onMeta);
       audio.removeEventListener("error", onError);
       audio.removeEventListener("pause", onPause);
       audio.removeEventListener("play", onPlay);
     };
-  }, [clock, go, hush, line, next, say, setWant, tracks, voiced]);
+  }, [clock, go, hush, line, next, say, setWant, syncHall, tracks, voiced]);
 
   // Hardware media keys and the OS "now playing" panel.
   useEffect(() => {
@@ -608,13 +746,15 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
       ["previoustrack", prev],
     ];
     for (const [action, handler] of handlers) {
+      // In the hall there is no skipping, so the OS shows no next or previous.
+      const off = inHall && (action === "nexttrack" || action === "previoustrack");
       try {
-        ms.setActionHandler(action, handler);
+        ms.setActionHandler(action, off ? null : handler);
       } catch {
         // Unsupported action in this browser.
       }
     }
-  }, [next, pause, play, prev]);
+  }, [inHall, next, pause, play, prev]);
 
   const changeMute = useCallback((value: boolean) => {
     setMuted(value);
@@ -661,11 +801,11 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
           toggle();
           break;
         case "ArrowRight":
-          if (e.repeat) return;
+          if (e.repeat || inHall) return;
           next();
           break;
         case "ArrowLeft":
-          if (e.repeat) return;
+          if (e.repeat || inHall) return;
           prev();
           break;
         case "ArrowUp":
@@ -686,12 +826,17 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [changeVolume, next, prev, toggle, toggleMute, volume]);
+  }, [changeVolume, inHall, next, prev, toggle, toggleMute, volume]);
 
   const silent = muted || volume === 0;
+  const quietStage =
+    stage === "failed" ? "This recording didn’t load. The hall picks up at the next piece." : stage === "between" ? "Between pieces" : "";
   const state = unavailable
     ? ["Music is unavailable right now. Press play to try again."]
-    : [loading ? "Loading" : !playing ? (hasPlayed ? "Paused" : "Press play to listen") : "", silent ? "Muted" : ""];
+    : [
+        !playing ? (hasPlayed ? "Paused" : "Press play to listen") : quietStage || (loading ? "Loading" : ""),
+        silent ? "Muted" : "",
+      ];
   const statusLine = state.filter(Boolean).join(" · ");
 
   return (
@@ -715,9 +860,10 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
                 step={1}
                 value={Math.min(elapsed, duration)}
                 onChange={(e) => seek(Number(e.target.value))}
+                disabled={inHall}
                 style={{ "--progress": `${(Math.min(elapsed, duration) / duration) * 100}%` } as CSSProperties}
                 aria-label="Playback position"
-                aria-valuetext={`${formatTime(elapsed)} of ${formatTime(duration)}`}
+                aria-valuetext={`${formatTime(elapsed)} of ${formatTime(duration)}${inHall ? ", live in the hall" : ""}`}
               />
               <span className="playback-elapsed">
                 <span className="visually-hidden">Elapsed </span>
@@ -744,12 +890,13 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
                 {track.composer}
                 {dates ? ` · ${dates}` : ""}
               </span>
+              {door && <span className="now-door">{door}</span>}
             </p>
             <span className="now-details">{details}</span>
           </div>
 
-          <div className="transport">
-            <button type="button" className="control" onClick={prev} aria-label="Previous piece" disabled={!hasPrevious}>
+          <div className="transport" data-hall={inHall || undefined}>
+            <button type="button" className="control skip" onClick={prev} aria-label="Previous piece" disabled={!hasPrevious || inHall}>
               <svg viewBox="0 0 20 20" aria-hidden="true">
                 <path d="M4 4h2v12H4zM16 4v12l-8.5-6z" />
               </svg>
@@ -767,7 +914,7 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
               )}
               <span className="control-hint" aria-hidden="true">{playing ? "Pause" : "Play"} <kbd>Space</kbd></span>
             </button>
-            <button type="button" className="control" onClick={next} aria-label="Next piece">
+            <button type="button" className="control skip" onClick={next} aria-label="Next piece" disabled={inHall}>
               <svg viewBox="0 0 20 20" aria-hidden="true">
                 <path d="M14 4h2v12h-2zM4 4v12l8.5-6z" />
               </svg>
@@ -841,7 +988,10 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
               </button>
               <div id={moreId} className="more-menu" hidden={!moreOpen}>
                 <button type="button" className="host-toggle" aria-label="Radio host" aria-pressed={hostEnabled} onClick={toggleHost}>
-                  Radio host
+                  <span>
+                    Radio host
+                    {inHall && <span className="host-note">Silent in the hall</span>}
+                  </span>
                   <span className="switch" aria-hidden="true">
                     {hostEnabled ? "On" : "Off"}
                     <span className="switch-track" />
@@ -859,6 +1009,7 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
                     <dt><kbd>M</kbd></dt>
                     <dd>Mute / unmute</dd>
                   </dl>
+                  <p>In the concert hall everyone hears the same moment, so <kbd>←</kbd> / <kbd>→</kbd> and seeking rest until you leave.</p>
                   <p>While typing, keys work as usual. Space activates a focused control. Arrow keys seek when the progress slider is focused. Escape closes this menu when it has focus.</p>
                 </div>
               </div>

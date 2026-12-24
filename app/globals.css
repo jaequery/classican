@@ -33,19 +33,33 @@ body {
   overflow-x: hidden;
 }
 
-/* Full-screen pixel painting behind everything. Scene sizes it to cover the
-   screen and pans it, so a lit motif stays in view on narrow screens. */
-.scene {
+/* Full-screen painting behind everything. Scene sizes it to cover the
+   screen and pans it, so a lit motif stays in view on narrow screens.
+   The painted canvas is smooth; the pixel one (the fallback without WebGL)
+   keeps its pixels square. */
+.scene-frame {
   position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+.scene {
+  position: absolute;
   left: 0;
   top: 0;
   width: 100%;
   height: 100%;
   display: block;
   transform-origin: 0 0;
+  background: var(--canvas);
+}
+
+.scene.pixel {
   image-rendering: pixelated;
   image-rendering: crisp-edges;
-  background: var(--canvas);
+}
+
+.scene[hidden] {
+  display: none;
 }
 
 /* A fact: large, solid type beside the pool of light on the thing it is about,
@@ -585,6 +599,15 @@ body {
 .host-toggle[aria-pressed="true"] .switch-track::after {
   transform: translateX(14px);
   background: var(--canvas);
+}
+.host-note {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: left;
+}
+.host-toggle > span:first-child {
+  text-align: left;
 }
 .player-shortcuts {
   margin-top: 4px;
@@ -1233,6 +1256,162 @@ textarea::placeholder {
 @keyframes on-air-in {
   from {
     opacity: 0;
+  }
+}
+
+/* Tonight's concert. The painting moves onto a stage framed by red curtains, with the
+   programme above and the audience, one head per real listener, along the bottom.
+   Everything here is drawn in CSS and SVG. */
+:root {
+  --hall-side: clamp(24px, 11vw, 170px); /* how much of each curtain shows when open */
+  --hall-top: 100px;
+  --hall-audience: clamp(120px, 30vh, 300px);
+  --hall-audience-bottom: calc(var(--player-height, 160px) - 16px);
+}
+@media (max-width: 720px) {
+  :root {
+    --hall-side: 14px;
+    --hall-top: 86px;
+    --hall-audience: 64px;
+    --hall-audience-bottom: calc(var(--player-height, 160px) - 8px);
+  }
+}
+html:has(.hall),
+html:has(.hall) body {
+  background: #0b0709;
+}
+.scene-frame.stage {
+  left: var(--hall-side);
+  right: var(--hall-side);
+  top: var(--hall-top);
+  bottom: calc(var(--hall-audience-bottom) + var(--hall-audience) * 0.42);
+  box-shadow: 0 0 130px rgb(127 160 224 / 0.33);
+}
+.hall-header {
+  position: fixed;
+  top: 0;
+  left: var(--hall-side);
+  right: var(--hall-side);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  height: var(--hall-top);
+  padding: 0 16px;
+  background: linear-gradient(#121214, #222327);
+  text-align: center;
+}
+.hall-title {
+  font: 600 clamp(19px, 1vw + 12px, 26px) / 1.2 var(--font-title);
+  text-wrap: balance;
+}
+.hall-place {
+  color: var(--muted);
+  font-size: clamp(14px, 0.4vw + 11px, 16px);
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.curtain {
+  position: fixed;
+  top: 0;
+  bottom: calc(var(--hall-audience-bottom) + var(--hall-audience) * 0.3);
+  width: 50.5vw;
+  background:
+    linear-gradient(rgb(0 0 0 / 0.45), rgb(0 0 0 / 0) 16%, rgb(0 0 0 / 0) 78%, rgb(0 0 0 / 0.55)),
+    repeating-linear-gradient(90deg, #2a0508 0, #7a1620 14px, #4a0b12 26px, #2a0508 36px);
+  box-shadow: 0 0 50px #000;
+  transition: transform 2.2s cubic-bezier(0.6, 0, 0.25, 1);
+  pointer-events: none;
+}
+.curtain.left {
+  left: 0;
+  transform: translateX(calc(var(--hall-side) - 100%));
+}
+.curtain.right {
+  right: 0;
+  transform: translateX(calc(100% - var(--hall-side)));
+}
+.hall[data-curtain="closed"] .curtain {
+  transform: none;
+}
+.hall-audience {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--hall-audience-bottom);
+  width: 100%;
+  height: var(--hall-audience);
+  pointer-events: none;
+}
+.hall-audience .you {
+  stroke: var(--muted);
+  stroke-opacity: 0.45;
+}
+.hall-seat {
+  position: fixed;
+  left: var(--hall-side);
+  right: var(--hall-side);
+  top: var(--hall-top);
+  bottom: calc(var(--hall-audience-bottom) + var(--hall-audience));
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.hall-seat-button {
+  min-height: 52px;
+  padding: 0 28px;
+  border-color: var(--accent);
+  border-radius: 26px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 18px;
+  box-shadow: 0 10px 40px rgb(0 0 0 / 0.5);
+  pointer-events: auto;
+}
+/* The door: a quiet pill under the piece's title, in the hall and out. */
+.now-door {
+  display: block;
+  margin-top: 8px;
+}
+.control.hall-door {
+  width: auto;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--muted) 45%, transparent);
+  border-radius: 17px;
+  font: 600 14px var(--font);
+  white-space: nowrap;
+}
+/* In the hall there is no skipping, so previous and next step aside. */
+.transport[data-hall] .skip {
+  visibility: hidden;
+}
+@media (max-width: 720px) {
+  .curtain {
+    background:
+      linear-gradient(rgb(0 0 0 / 0.45), rgb(0 0 0 / 0) 16%, rgb(0 0 0 / 0) 78%, rgb(0 0 0 / 0.55)),
+      repeating-linear-gradient(90deg, #2a0508 0, #7a1620 5px, #4a0b12 9px, #2a0508 12px);
+  }
+  .now-door {
+    margin-top: 6px;
+  }
+  .control.hall-door {
+    height: 32px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The curtains simply appear open. */
+  .curtain {
+    transition: none;
+  }
+  .hall[data-curtain="closed"] .curtain.left {
+    transform: translateX(calc(var(--hall-side) - 100%));
+  }
+  .hall[data-curtain="closed"] .curtain.right {
+    transform: translateX(calc(100% - var(--hall-side)));
   }
 }
 

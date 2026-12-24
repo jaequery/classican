@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { envelopeUrl, parseEnvelope, soundAt, type Envelope, type Sound } from "@/lib/envelope";
+import { Painter, type Light } from "@/lib/painter";
 import { ART_H, ART_W, paintings, type Frame, type PaintingId, type Spot } from "@/lib/paintings";
-import { BAYER, Raster } from "@/lib/raster";
+import { BAYER, PaintRaster, Raster } from "@/lib/raster";
 import type { Beat, Fact } from "@/lib/site";
 
 const FPS = 10;
@@ -16,6 +18,23 @@ const AFTER_STORY = 6; // seconds after a story beat's words leave before facts 
 const DIM_MAX = 12; // of 16 pixels outside the pool take the darker twin: about 70% brightness
 const SHADE = 0.6; // brightness of the darker twin
 const FEATHER = 7; // art pixels over which the pool's edge softens
+const ATTACK = 0.07; // seconds: the light never rises faster than this, so nothing flashes…
+const RELEASE = 0.5; // …and falls back over about half a second
+const MAX_PIXELS = 2.4e6; // drawing buffer cap for the painted canvas
+const MIN_QUALITY = 0.35; // the lowest share of full resolution a slow device drops to
+// What the light rests at: with the music paused, with no envelope for the piece, and under reduced motion.
+const PAUSED: Sound = { level: 0.12, bass: 0, treb: 0.08, onset: 0 };
+const CALM: Sound = { level: 0.3, bass: 0.05, treb: 0.15, onset: 0 };
+const STILL: Sound = { level: 0.35, bass: 0, treb: 0.2, onset: 0 };
+
+const hexBytes = (colors: string[]) => {
+  const out = new Uint8Array(colors.length * 3);
+  colors.forEach((h, i) => {
+    const n = parseInt(h.slice(1), 16);
+    out.set([n >> 16, (n >> 8) & 255, n & 255], i * 3);
+  });
+  return out;
+};
 
 function toPixel(hex: string, k = 1) {
   const n = parseInt(hex.slice(1), 16);
@@ -28,16 +47,23 @@ function toPixel(hex: string, k = 1) {
 
 type Props = {
   playing: boolean;
+  /** The loaded piece's id: its envelope is fetched by it. */
+  piece: string;
   painting: PaintingId;
   facts: Fact[];
   story?: Beat[];
   /** Seconds played into the piece, kept by the player. */
   clock: RefObject<number>;
   factSeconds: number;
+  /** On the concert hall's stage, framed by its curtains, rather than filling the screen. */
+  stage?: boolean;
 };
 
 /**
- * The current piece's painting, full screen. While music plays, a fact about
+ * The current piece's painting, full screen, in brushwork and light that follow the
+ * music: the loudness measured ahead of time (public/envelopes) is read at the audio
+ * element's position, never from the audio itself. Without WebGL it falls back to the
+ * plain pixel painting. While music plays, a fact about
  * the piece comes every `factSeconds`: the painting dims gently around the
  * thing the fact is about, the words sit beside that pool of light, then the
  * light returns. When the piece changes, its painting dissolves in. A piece
@@ -45,8 +71,11 @@ type Props = {
  * dissolves to that scene and the beat's words show, and facts wait their
  * turn around them. Under reduced motion nothing drifts, fades or pans.
  */
-export function Scene({ playing, painting, facts, story, clock, factSeconds }: Props) {
+export function Scene({ playing, piece: pieceName, painting, facts, story, clock, factSeconds, stage = false }: Props) {
+  const frameRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const glRef = useRef<HTMLCanvasElement>(null);
+  const envelope = useRef<{ piece: string; env: Envelope | null }>({ piece: "", env: null });
   const factRef = useRef<HTMLParagraphElement>(null);
   const props = useRef({ playing, painting, facts, story, factSeconds });
   const [label, setLabel] = useState("");
@@ -55,11 +84,26 @@ export function Scene({ playing, painting, facts, story, clock, factSeconds }: P
     props.current = { playing, painting, facts, story, factSeconds };
   }, [playing, painting, facts, story, factSeconds]);
 
+  // Only the loaded piece's envelope. A piece without one still plays, under a calm light.
+  useEffect(() => {
+    envelope.current = { piece: pieceName, env: null };
+    const ctl = new AbortController();
+    fetch(envelopeUrl(pieceName), { signal: ctl.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (envelope.current.piece === pieceName) envelope.current.env = parseEnvelope(json);
+      })
+      .catch(() => {});
+    return () => ctl.abort();
+  }, [pieceName]);
+
   useEffect(() => {
     const canvas = canvasRef.current;
+    const glCanvas = glRef.current;
     const factEl = factRef.current;
+    const frameEl = frameRef.current;
     const ctx = canvas?.getContext("2d");
-    if (!canvas || !factEl || !ctx) return;
+    if (!canvas || !glCanvas || !factEl || !frameEl || !ctx) return;
     canvas.width = ART_W;
     canvas.height = ART_H;
 
@@ -71,6 +115,31 @@ export function Scene({ playing, painting, facts, story, clock, factSeconds }: P
       lit: Uint32Array.from(p.colors, (h) => toPixel(h)),
       dim: Uint32Array.from(p.colors, (h) => toPixel(h, SHADE)),
     }));
+
+    // The painted renderer, while WebGL lasts.
+    let painter: Painter | null = null;
+    let k = 5; // painted resolution: art pixels are drawn k×k
+    let quality = 1; // share of full resolution; lowered on a device that can't keep up
+    let paintFrom = new PaintRaster(ART_W, ART_H, k);
+    let paintTo = new PaintRaster(ART_W, ART_H, k);
+    const gpu = paintings.map((p) => {
+      const subject = new Uint8Array(p.colors.length);
+      for (const c of p.look?.subject?.colors ?? []) subject[c] = 128;
+      return { colors: hexBytes(p.colors), subject };
+    });
+    const sound: Sound = { ...CALM };
+    const heard: Sound = { ...PAUSED };
+    let lift = 0; // eased toward `lifted`, so an onset never jumps the light
+    let lifted = 0;
+    let ripples: Light["ripples"] = [];
+    let music = 0; // seconds into the recording, followed smoothly between the player's updates
+    let frameAt = -1; // the envelope frame last read, to spot each new onset once
+    let lastRipple = 0;
+    let painted = -1; // scene time of the last painted raster
+    let slow = 0; // seconds spent below 30 frames a second
+    let quick = 0; // seconds spent comfortably above it
+    let rasterMs = 0;
+    const light: Light = { t: 0, level: 0, bass: 0, treb: 0, lift: 0, ripples, fade: 0, pool: null, dim: 0, view: [0, 0, 1, 1] };
 
     // Dissolve order: random 2×2 blocks, so the change reads as pixels, not a blur.
     const noise = new Float32Array(ART_W * ART_H);
@@ -105,31 +174,72 @@ export function Scene({ playing, painting, facts, story, clock, factSeconds }: P
 
     const announce = () => setLabel(`Background painting: ${paintings[current].alt}`);
 
-    const playerTop = () => document.querySelector(".player")?.getBoundingClientRect().top ?? innerHeight;
+    // Where the painting is shown, in the window: the whole screen, or the hall's stage.
+    const box = { left: 0, top: 0, w: innerWidth, h: innerHeight };
+    const bottomOf = (selector: string) => document.querySelector(selector)?.getBoundingClientRect().bottom ?? 0;
+    const topOf = (selector: string) => document.querySelector(selector)?.getBoundingClientRect().top ?? innerHeight;
+    /** Words stay below the update bar and the hall's programme… */
+    const ceiling = () => Math.max(box.top, bottomOf(".update"), bottomOf(".hall-header"));
+    /** …and above the player and the hall's audience. */
+    const floor = () => Math.min(box.top + box.h, topOf(".player"), topOf(".hall-audience"));
 
-    /** Pan so the lit motif sits above the player when the screen crops the painting; otherwise centre it. */
+    /** Pan so the lit motif sits in the clear space when the frame crops the painting; otherwise centre it. */
     const aim = () => {
       const s = view.s;
       let fx = ART_W / 2;
       let fy = ART_H / 2;
-      let cy = innerHeight / 2;
+      let cy = box.h / 2;
       if (focus) {
         [fx, fy] = focus;
-        cy = Math.max(playerTop() / 2, 80);
+        cy = Math.max((ceiling() + floor()) / 2 - box.top, 80);
       }
-      view.tx = Math.min(0, Math.max(innerWidth - ART_W * s, innerWidth / 2 - fx * s));
-      view.ty = Math.min(0, Math.max(innerHeight - ART_H * s, cy - fy * s));
+      view.tx = Math.min(0, Math.max(box.w - ART_W * s, box.w / 2 - fx * s));
+      view.ty = Math.min(0, Math.max(box.h - ART_H * s, cy - fy * s));
     };
 
     const layout = () => {
-      view.s = Math.max(innerWidth / ART_W, innerHeight / ART_H);
-      canvas.style.width = `${ART_W * view.s}px`;
-      canvas.style.height = `${ART_H * view.s}px`;
+      const r = frameEl.getBoundingClientRect();
+      Object.assign(box, { left: r.left, top: r.top, w: Math.max(1, r.width), h: Math.max(1, r.height) });
+      view.s = Math.max(box.w / ART_W, box.h / ART_H);
+      for (const c of [canvas, glCanvas]) {
+        c.style.width = `${ART_W * view.s}px`;
+        c.style.height = `${ART_H * view.s}px`;
+      }
       aim();
       view.x = view.tx;
       view.y = view.ty;
-      canvas.style.transform = `translate(${view.x}px, ${view.y}px)`;
+      place();
+      sizePainter();
     };
+
+    const place = () => {
+      const t = `translate(${view.x.toFixed(1)}px, ${view.y.toFixed(1)}px)`;
+      canvas.style.transform = t;
+      glCanvas.style.transform = t;
+    };
+
+    /** The painted canvas at device resolution, capped, times `quality`. */
+    const sizePainter = () => {
+      if (!painter) return;
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      let w = ART_W * view.s * dpr;
+      let h = ART_H * view.s * dpr;
+      const cap = Math.sqrt(Math.min(1, MAX_PIXELS / (w * h)));
+      w *= cap * quality;
+      h *= cap * quality;
+      painter.resize(w, h);
+    };
+
+    const usePainter = (p: Painter | null) => {
+      painter = p;
+      glCanvas.hidden = !p;
+      canvas.hidden = Boolean(p);
+      if (p) {
+        sizePainter();
+        painted = -1;
+      }
+    };
+
 
     const show = (text: string, motif: string | undefined, eyebrow: string) => {
       pool = motif ? (paintings[current].motifs[motif] ?? null) : null;
@@ -162,39 +272,80 @@ export function Scene({ playing, painting, facts, story, clock, factSeconds }: P
       factEl.setAttribute("aria-hidden", String(!on));
     };
 
-    /** Beside the pool: right of it, else left, else above or below; always inside the gutters, below the update bar, above the player and clear of the wall label. */
+    /** Beside the pool: right of it, else left, else above or below; always inside the frame's gutters, below the update bar or programme, above the player or audience and clear of the wall label. */
     const placeFact = () => {
       const gutter = innerWidth < 600 ? 16 : 24;
-      const top = (document.querySelector(".update")?.getBoundingClientRect().bottom ?? 0) + gutter;
+      const left = Math.max(0, box.left) + gutter;
+      const right = Math.min(innerWidth, box.left + box.w) - gutter;
+      const top = ceiling() + gutter;
+      const bottom = floor() - 12;
       const w = factEl.offsetWidth;
       const h = factEl.offsetHeight;
-      let x = gutter;
+      let x = left;
       let y = top;
       if (pool) {
-        const cx = view.x + pool[0] * view.s;
-        const cy = view.y + pool[1] * view.s;
+        const cx = box.left + view.x + pool[0] * view.s;
+        const cy = box.top + view.y + pool[1] * view.s;
         const r = (pool[2] + FEATHER / 2) * view.s;
         const gap = 12;
         y = cy - h / 2;
-        if (cx + r + gap + w <= innerWidth - gutter) x = cx + r + gap;
-        else if (cx - r - gap - w >= gutter) x = cx - r - gap - w;
+        if (cx + r + gap + w <= right) x = cx + r + gap;
+        else if (cx - r - gap - w >= left) x = cx - r - gap - w;
         else {
           x = cx - w / 2;
           y = cy - r - gap - h < top ? cy + r + gap : cy - r - gap - h;
         }
       }
-      x = Math.max(gutter, Math.min(innerWidth - gutter - w, x));
-      y = Math.max(top, Math.min(playerTop() - 12 - h, y));
+      x = Math.max(left, Math.min(right - w, x));
+      y = Math.max(top, Math.min(bottom - h, y));
       // Keep clear of the wall label: step below it, or beside it if there is no room below.
       const label = document.querySelector(".wall")?.getBoundingClientRect();
       if (label && x < label.right + 12 && x + w > label.left - 12 && y < label.bottom + 12 && y + h > label.top - 12) {
-        if (label.bottom + 12 + h <= playerTop() - 12) y = label.bottom + 12;
+        if (label.bottom + 12 + h <= bottom) y = label.bottom + 12;
         else x = Math.max(gutter, label.left - 12 - w);
       }
       factEl.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
     };
 
+    /** Draw the painting(s) into the painted renderer's slots. */
+    const paint = (f: Frame) => {
+      if (!painter) return;
+      const t0 = performance.now();
+      for (const [slot, index, r] of [
+        [0, current, paintFrom],
+        [1, next, paintTo],
+      ] as const) {
+        if (slot === 1 && fade < 0) break;
+        r.begin();
+        paintings[index].render(r, f);
+        painter.upload(slot, r, gpu[index].colors, gpu[index].subject, paintings[index].look);
+      }
+      rasterMs += (performance.now() - t0 - rasterMs) * 0.2;
+      painted = f.t;
+    };
+
+    const glow = () => {
+      if (!painter) return;
+      const still = reduce.matches;
+      if (painted < 0 || (!still && Math.abs(sim - painted) >= 1 / FPS)) paint({ t: sim, still });
+      const s = still ? STILL : heard;
+      light.t = still ? 30 : sim;
+      light.level = s.level;
+      light.bass = s.bass;
+      light.treb = s.treb;
+      light.lift = still ? 0 : lift;
+      light.ripples = still ? [] : ripples;
+      light.fade = fade < 0 ? 0 : fade / FADE;
+      light.pool = dim > 0 && pool ? [pool[0], pool[1], pool[2]] : null;
+      light.dim = dim;
+      const w = ART_W * view.s;
+      const h = ART_H * view.s;
+      light.view = [-view.x / w, -view.y / h, box.w / w, box.h / h];
+      painter.draw(light);
+    };
+
     const draw = () => {
+      if (painter) return glow();
       const still = reduce.matches;
       const f: Frame = { t: sim, still };
       paintings[current].render(from, f);
@@ -261,9 +412,11 @@ export function Scene({ playing, painting, facts, story, clock, factSeconds }: P
           announce();
           showFact();
           since = 1; // redraw now
+          painted = -1;
         } else {
           next = want;
           fade = 0;
+          painted = -1;
         }
       }
       if (fade >= 0) {
@@ -271,6 +424,7 @@ export function Scene({ playing, painting, facts, story, clock, factSeconds }: P
         if (fade >= FADE) {
           fade = -1;
           current = next;
+          painted = -1; // the painted renderer redraws slot 0 as the new painting
           if (arriving) {
             fact = 0;
             turn = -LEAD;
@@ -311,7 +465,7 @@ export function Scene({ playing, painting, facts, story, clock, factSeconds }: P
       const ease = still ? 1 : 1 - Math.exp(-dt / DIM_IN);
       view.x += (view.tx - view.x) * ease;
       view.y += (view.ty - view.y) * ease;
-      canvas.style.transform = `translate(${view.x.toFixed(1)}px, ${view.y.toFixed(1)}px)`;
+      place();
 
       setWords(story ? told >= TEXT_FROM && told < STORY_TO : showing && turn >= TEXT_FROM && turn < TEXT_TO);
       if (words) placeFact();
@@ -319,10 +473,81 @@ export function Scene({ playing, painting, facts, story, clock, factSeconds }: P
       energy += ((playing ? 1 : 0.35) - energy) * 0.03;
       sim += dt * energy;
       since += dt;
-      // A still painting only needs redrawing when the light or the picture changes.
-      if (since >= 1 / FPS && (!still || dim !== before || since >= 1)) {
+      listen(dt, playing);
+      if (painter) {
+        // The light moves every frame; a still painting only when the light on a motif or the picture changes.
+        if (!still || dim !== before || since >= 1 || painted < 0) {
+          draw();
+          since = 0;
+        }
+        keepUp(dt);
+      } else if (since >= 1 / FPS && (!still || dim !== before || since >= 1)) {
+        // A still painting only needs redrawing when the light or the picture changes.
         draw();
         since = 0;
+      }
+    };
+
+    /** Follow the music: read the envelope at the audio's position and ease the light toward it. */
+    const listen = (dt: number, playing: boolean) => {
+      const audio = document.querySelector<HTMLAudioElement>(".player audio");
+      const on = playing && Boolean(audio && !audio.paused);
+      const raw = audio ? audio.currentTime : (clock.current ?? 0);
+      // The player's clock moves a few times a second; between reads, run on with the frame time.
+      if (on) music += dt;
+      const err = raw - music;
+      const seeked = Math.abs(err) > 0.5;
+      music = seeked ? raw : music + err * 0.3;
+
+      const { env } = envelope.current;
+      let target = PAUSED;
+      if (on) target = env ? soundAt(env, music, sound) : CALM;
+      const ease = (x: number, y: number) => x + (y - x) * (1 - Math.exp(-dt / (y > x ? ATTACK : RELEASE)));
+      heard.level = ease(heard.level, target.level);
+      heard.bass = ease(heard.bass, target.bass);
+      heard.treb = ease(heard.treb, target.treb);
+
+      // Each new onset starts a ripple from the subject (or lifts the light where there is no water).
+      const frame = env && on ? Math.floor(music * env.rate) : -1;
+      if (seeked || frame < frameAt) frameAt = frame;
+      let hit = 0;
+      if (frame > frameAt) {
+        if (frame - frameAt <= 3) hit = target.onset;
+        frameAt = frame;
+      }
+      const look = paintings[current].look;
+      const origin = look?.water?.ripple;
+      if (hit > 0.35 && sim - lastRipple > 0.25) {
+        lastRipple = sim;
+        if (origin) ripples.push({ x: origin[0], y: origin[1], age: 0, v: Math.min(1, hit) });
+        else lifted = Math.max(lifted, hit * 0.35);
+      }
+      lifted *= Math.exp(-dt / 0.3);
+      lift = ease(lift, lifted);
+      for (const r of ripples) r.age += dt * 0.9;
+      ripples = ripples.filter((r) => r.age < 4.5).slice(-8);
+    };
+
+    /** Hold 30 frames a second: draw fewer pixels when a device can't, and more again when it can. */
+    const keepUp = (dt: number) => {
+      if (!painter || reduce.matches || dt <= 0) return;
+      slow = dt > 1 / 28 ? slow + dt : Math.max(0, slow - dt);
+      quick = dt < 1 / 50 ? quick + dt : 0;
+      if (slow > 2 && quality > MIN_QUALITY) {
+        quality = Math.max(MIN_QUALITY, quality * 0.8);
+        // Drawing the painting itself is the CPU's share: draw it a little coarser too.
+        if (k > 4 && rasterMs > 20) {
+          k = 4;
+          paintFrom = new PaintRaster(ART_W, ART_H, k);
+          paintTo = new PaintRaster(ART_W, ART_H, k);
+          painted = -1;
+        }
+        sizePainter();
+        slow = 0;
+      } else if (quick > 6 && quality < 1) {
+        quality = Math.min(1, quality * 1.15);
+        sizePainter();
+        quick = 0;
       }
     };
 
@@ -346,6 +571,16 @@ export function Scene({ playing, painting, facts, story, clock, factSeconds }: P
     };
 
     const onVisibility = () => (document.hidden ? stop() : start());
+    // If the GPU drops the context, show the pixel painting until it comes back.
+    const onLost = (e: Event) => {
+      e.preventDefault();
+      usePainter(null);
+      draw();
+    };
+    const onRestored = () => {
+      usePainter(Painter.create(glCanvas));
+      draw();
+    };
     const onResize = () => {
       layout();
       draw();
@@ -353,23 +588,34 @@ export function Scene({ playing, painting, facts, story, clock, factSeconds }: P
 
     announce();
     showFact();
+    usePainter(Painter.create(glCanvas));
     layout();
     draw();
     start();
+    glCanvas.addEventListener("webglcontextlost", onLost);
+    glCanvas.addEventListener("webglcontextrestored", onRestored);
     document.addEventListener("visibilitychange", onVisibility);
-    addEventListener("resize", onResize);
+    // The frame changes size with the window, and when the hall's stage opens or closes.
+    const resized = new ResizeObserver(onResize);
+    resized.observe(frameEl);
     reduce.addEventListener("change", onResize);
     return () => {
       stop();
+      painter?.dispose();
+      glCanvas.removeEventListener("webglcontextlost", onLost);
+      glCanvas.removeEventListener("webglcontextrestored", onRestored);
       document.removeEventListener("visibilitychange", onVisibility);
-      removeEventListener("resize", onResize);
+      resized.disconnect();
       reduce.removeEventListener("change", onResize);
     };
   }, []);
 
   return (
     <>
-      <canvas ref={canvasRef} className="scene" role="img" aria-label={label} />
+      <div ref={frameRef} className={stage ? "scene-frame stage" : "scene-frame"}>
+        <canvas ref={glRef} className="scene" role="img" aria-label={label} />
+        <canvas ref={canvasRef} className="scene pixel" role="img" aria-label={label} hidden />
+      </div>
       <p ref={factRef} className="fact" aria-hidden="true" />
     </>
   );
