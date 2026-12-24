@@ -38,8 +38,11 @@ export class Raster {
     this.scan(pts, (x, y, c) => (BAYER[(y & 3) * 4 + (x & 3)] < level ? (map[c] ?? c) : c));
   }
 
+  /** Called with each run of pixels a fill or tint has just painted. */
+  protected mark(_from: number, _to: number) {}
+
   /** Visit every pixel centre inside `pts` and replace it with `paint(x, y, current)`. */
-  private scan(pts: Pt[], paint: (x: number, y: number, c: number) => number) {
+  protected scan(pts: Pt[], paint: (x: number, y: number, c: number) => number) {
     let minY = Infinity;
     let maxY = -Infinity;
     for (const p of pts) {
@@ -63,6 +66,7 @@ export class Raster {
         const xa = Math.max(0, Math.ceil(xs[k] - 0.5));
         const xb = Math.min(this.w - 1, Math.ceil(xs[k + 1] - 0.5) - 1);
         for (let x = xa; x <= xb; x++) this.buf[row + x] = paint(x, y, this.buf[row + x]);
+        this.mark(row + xa, row + xb + 1);
       }
     }
   }
@@ -171,4 +175,100 @@ export function clipConvex(poly: Pt[], clipper: Pt[]): Pt[] {
     out = clipHalf(out, a, [-(b[1] - a[1]) * sign, (b[0] - a[0]) * sign]);
   }
   return out;
+}
+
+/**
+ * The same drawing calls at `k` times the resolution, for the painted renderer. The
+ * paintings only ever call these methods, so every one of them redraws sharp without
+ * being edited. Coordinates stay in art pixels (ART_W×ART_H); `buf` is (w·k)×(h·k).
+ *
+ * `ids` records which fill each pixel came from (tints keep it), so the renderer can turn
+ * a fill's dither into one smooth colour without blurring across the edge of a plane.
+ */
+export class PaintRaster extends Raster {
+  readonly k: number;
+  readonly ids: Uint8Array;
+  private id = 0;
+  private tinting = false;
+
+  constructor(w: number, h: number, k: number) {
+    super(w * k, h * k);
+    this.k = k;
+    this.ids = new Uint8Array(this.buf.length);
+  }
+
+  private up(pts: Pt[]): Pt[] {
+    const k = this.k;
+    return pts.map(([x, y]) => [x * k, y * k]);
+  }
+
+  protected mark(from: number, to: number) {
+    if (!this.tinting) this.ids.fill(this.id, from, to);
+  }
+
+  clear(c: number) {
+    super.clear(c);
+    this.ids.fill(0);
+    this.id = 0;
+  }
+
+  /** Start a fresh frame: ids count from the beginning again. */
+  begin() {
+    this.id = 0;
+  }
+
+  fill(pts: Pt[], a: number, b = a, level = 0) {
+    this.id = (this.id + 1) & 255;
+    super.fill(this.up(pts), a, b, level);
+  }
+
+  tint(pts: Pt[], map: Partial<Record<number, number>>, level: number) {
+    this.tinting = true;
+    super.tint(this.up(pts), map, level);
+    this.tinting = false;
+  }
+
+  /** One art pixel, as a small round dab. */
+  dot(x: number, y: number, c: number) {
+    const k = this.k;
+    const cx = (Math.round(x) + 0.5) * k;
+    const cy = (Math.round(y) + 0.5) * k;
+    const r = k * 0.62;
+    const pts: Pt[] = [];
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
+    }
+    this.id = (this.id + 1) & 255;
+    super.fill(pts, c);
+  }
+
+  /** A one-art-pixel-wide line, as a stroke of the brush rather than a stair of pixels. */
+  line(x0: number, y0: number, x1: number, y1: number, c: number) {
+    const k = this.k;
+    const w = k * 0.42;
+    let ax = (Math.round(x0) + 0.5) * k;
+    let ay = (Math.round(y0) + 0.5) * k;
+    let bx = (Math.round(x1) + 0.5) * k;
+    let by = (Math.round(y1) + 0.5) * k;
+    const d = Math.hypot(bx - ax, by - ay) || 1;
+    const ux = (bx - ax) / d;
+    const uy = (by - ay) / d;
+    ax -= ux * w;
+    ay -= uy * w;
+    bx += ux * w;
+    by += uy * w;
+    const nx = -uy * w;
+    const ny = ux * w;
+    this.id = (this.id + 1) & 255;
+    super.fill(
+      [
+        [ax + nx, ay + ny],
+        [bx + nx, by + ny],
+        [bx - nx, by - ny],
+        [ax - nx, ay - ny],
+      ],
+      c,
+    );
+  }
 }

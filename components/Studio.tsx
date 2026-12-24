@@ -100,6 +100,7 @@ export function Studio({ site }: { site: Site }) {
     <>
       <Scene
         playing={playing}
+        piece={pieceId(track)}
         painting={track.painting}
         facts={track.facts}
         story={track.story}
