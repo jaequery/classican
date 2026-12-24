@@ -1,5 +1,6 @@
 // Everything a visitor reads, and every piece they hear, lives here.
 
+import type { Programme } from "./concert";
 import type { PaintingId } from "./paintings";
 
 /**
@@ -81,6 +82,11 @@ export type Site = {
   update?: Update;
   composers: typeof composers;
   tracks: Track[];
+  /**
+   * Tonight's concert: the hall plays these in turn, round and round, from a fixed start
+   * (see lib/concert.ts). Each lists pieces from `tracks` by id, in running order.
+   */
+  programmes: Programme[];
 };
 
 /** The composer's age when writing the piece, worked out from their birth year. */
@@ -2759,6 +2765,80 @@ export const site: Site = {
         { text: "This first one is in E major and marked Andantino con moto, “a little slowly, with motion”.", motif: "piano" },
         { text: "The left hand has an E major arpeggio, while the right hand’s tune winds downward on a pentatonic scale.", motif: "piano" },
         { text: "It appears in the 2001 Japanese film All About Lily Chou-Chou." },
+      ],
+    },
+  ],
+  programmes: [
+    {
+      title: "Music for a Winter Moon",
+      pieces: [
+        "claude-debussy-clair-de-lune",
+        "antonio-vivaldi-the-four-seasons-winter-largo",
+        "pyotr-ilyich-tchaikovsky-swan-lake-scene",
+        "ludwig-van-beethoven-moonlight-sonata-adagio-sostenuto",
+        "frederic-chopin-nocturne-in-e-flat-major-op-9-no-2",
+        "antonin-dvorak-symphony-no-9-from-the-new-world-largo",
+        "erik-satie-gymnopedie-no-1",
+      ],
+    },
+    {
+      title: "Dances by Candlelight",
+      pieces: [
+        "johann-strauss-ii-the-blue-danube-op-314",
+        "frederic-chopin-waltz-in-c-sharp-minor-op-64-no-2",
+        "johannes-brahms-hungarian-dance-no-5",
+        "edvard-grieg-peer-gynt-anitra-s-dance",
+        "frederic-chopin-grande-valse-brillante-in-e-flat-major-op-18",
+        "johann-strauss-ii-tales-from-the-vienna-woods-op-325",
+        "johannes-brahms-hungarian-dance-no-1-in-g-minor",
+      ],
+    },
+    {
+      title: "A Baroque Morning",
+      pieces: [
+        "johann-pachelbel-canon-in-d",
+        "johann-sebastian-bach-air-on-the-g-string",
+        "antonio-vivaldi-the-four-seasons-spring-allegro",
+        "tomaso-albinoni-oboe-concerto-in-d-minor-op-9-no-2-adagio",
+        "george-frideric-handel-harpsichord-suite-no-5-in-e-major-the-harmonious-blacksmith",
+        "johann-sebastian-bach-jesu-joy-of-man-s-desiring",
+        "johann-sebastian-bach-toccata-and-fugue-in-d-minor-bwv-565",
+      ],
+    },
+    {
+      title: "Curtain Up at the Opera",
+      pieces: [
+        "wolfgang-amadeus-mozart-the-marriage-of-figaro-overture",
+        "georges-bizet-carmen-prelude-to-act-1",
+        "giuseppe-verdi-la-traviata-libiamo-ne-lieti-calici",
+        "wolfgang-amadeus-mozart-the-magic-flute-overture",
+        "giuseppe-verdi-il-trovatore-anvil-chorus",
+        "jacques-offenbach-orpheus-in-the-underworld-overture",
+        "gioachino-rossini-william-tell-overture",
+      ],
+    },
+    {
+      title: "Piano by Lamplight",
+      pieces: [
+        "ludwig-van-beethoven-fur-elise",
+        "frederic-chopin-nocturne-in-e-minor-op-72-no-1",
+        "claude-debussy-arabesque-no-1",
+        "franz-liszt-liebestraum-no-3",
+        "johannes-brahms-intermezzo-in-a-major-op-118-no-2",
+        "frederic-chopin-prelude-in-d-flat-major-op-28-no-15-raindrop",
+        "franz-schubert-piano-sonata-in-b-flat-major-d-960-andante-sostenuto",
+      ],
+    },
+    {
+      title: "Tales and Legends",
+      pieces: [
+        "edvard-grieg-peer-gynt-morning-mood",
+        "bedrich-smetana-ma-vlast-vltava-the-moldau",
+        "edvard-grieg-peer-gynt-in-the-hall-of-the-mountain-king",
+        "nikolai-rimsky-korsakov-scheherazade-the-young-prince-and-the-young-princess",
+        "camille-saint-saens-danse-macabre-op-40",
+        "modest-mussorgsky-night-on-bald-mountain",
+        "modest-mussorgsky-pictures-at-an-exhibition-the-great-gate-of-kiev",
       ],
     },
   ],
