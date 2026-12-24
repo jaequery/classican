@@ -294,8 +294,9 @@ Every reaction is smoothed (rising over no less than 70 ms, falling over about h
 nothing flashes. Paused, the painting and its light settle, and facts pause too. The painting stops
 drawing while the tab is hidden, and draws at a lower resolution on a device that can't hold 30
 frames a second.
-When the piece changes, its painting dissolves in and its facts start again from the first. On a
-narrow screen the painting pans so the lit motif stays in view above the player. Under
+When the piece changes, its painting dissolves in and its facts start again from the first. The
+whole painting is always in view, fitted between the update bar and the player on a blurred copy of
+itself; only on the concert hall's stage, which it fills, does it pan so the lit motif stays in view. Under
 `prefers-reduced-motion` the painting keeps its brushwork and light but nothing moves: no pulsing,
 ripples or drift; paintings change with an instant swap, the light and the
 words appear without fading, and hover changes are immediate.

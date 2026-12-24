@@ -22,6 +22,11 @@ const ATTACK = 0.07; // seconds: the light never rises faster than this, so noth
 const RELEASE = 0.5; // …and falls back over about half a second
 const MAX_PIXELS = 2.4e6; // drawing buffer cap for the painted canvas
 const MIN_QUALITY = 0.35; // the lowest share of full resolution a slow device drops to
+const SURROUND_W = 64; // the blurred surround is copied this small…
+const SURROUND_H = 40;
+const SURROUND_FPS = 4; // …and only a few times a second; CSS enlarges and blurs it
+const SURROUND_GROW = 1.2; // how far past the window the surround reaches, so its blurred edge never shows
+const PAD = 24; // space round the whole painting on wide screens, for its shadow; phones run edge to edge
 // What the light rests at: with the music paused, with no envelope for the piece, and under reduced motion.
 const PAUSED: Sound = { level: 0.12, bass: 0, treb: 0.08, onset: 0 };
 const CALM: Sound = { level: 0.3, bass: 0.05, treb: 0.15, onset: 0 };
@@ -55,12 +60,14 @@ type Props = {
   /** Seconds played into the piece, kept by the player. */
   clock: RefObject<number>;
   factSeconds: number;
-  /** On the concert hall's stage, framed by its curtains, rather than filling the screen. */
+  /** On the concert hall's stage, framed by its curtains and cropped to fill it, rather than shown whole. */
   stage?: boolean;
 };
 
 /**
- * The current piece's painting, full screen, in brushwork and light that follow the
+ * The current piece's painting, shown whole in the clear space between the update bar
+ * and the player (beside an open side panel), on an enlarged, blurred and dimmed copy
+ * of itself that fills the rest of the window, in brushwork and light that follow the
  * music: the loudness measured ahead of time (public/envelopes) is read at the audio
  * element's position, never from the audio itself. Without WebGL it falls back to the
  * plain pixel painting. While music plays, a fact about
@@ -69,20 +76,24 @@ type Props = {
  * light returns. When the piece changes, its painting dissolves in. A piece
  * with a story follows it as the music plays: at each beat the painting
  * dissolves to that scene and the beat's words show, and facts wait their
- * turn around them. Under reduced motion nothing drifts, fades or pans.
+ * turn around them. On the concert hall's stage the painting is cropped to fill
+ * the stage instead, and pans so a lit motif stays in view. Under reduced motion
+ * nothing drifts, fades or pans.
  */
 export function Scene({ playing, piece: pieceName, painting, facts, story, clock, factSeconds, stage = false }: Props) {
   const frameRef = useRef<HTMLDivElement>(null);
+  const surroundRef = useRef<HTMLCanvasElement>(null);
+  const refit = useRef<(() => void) | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const glRef = useRef<HTMLCanvasElement>(null);
   const envelope = useRef<{ piece: string; env: Envelope | null }>({ piece: "", env: null });
   const factRef = useRef<HTMLParagraphElement>(null);
-  const props = useRef({ playing, painting, facts, story, factSeconds });
+  const props = useRef({ playing, painting, facts, story, factSeconds, stage });
   const [label, setLabel] = useState("");
 
   useEffect(() => {
-    props.current = { playing, painting, facts, story, factSeconds };
-  }, [playing, painting, facts, story, factSeconds]);
+    props.current = { playing, painting, facts, story, factSeconds, stage };
+  }, [playing, painting, facts, story, factSeconds, stage]);
 
   // Only the loaded piece's envelope. A piece without one still plays, under a calm light.
   useEffect(() => {
@@ -102,10 +113,15 @@ export function Scene({ playing, piece: pieceName, painting, facts, story, clock
     const glCanvas = glRef.current;
     const factEl = factRef.current;
     const frameEl = frameRef.current;
+    const surround = surroundRef.current;
     const ctx = canvas?.getContext("2d");
-    if (!canvas || !glCanvas || !factEl || !frameEl || !ctx) return;
+    const blurCtx = surround?.getContext("2d");
+    if (!canvas || !glCanvas || !factEl || !frameEl || !ctx || !surround || !blurCtx) return;
     canvas.width = ART_W;
     canvas.height = ART_H;
+    surround.width = SURROUND_W;
+    surround.height = SURROUND_H;
+    blurCtx.imageSmoothingQuality = "medium";
 
     const image = ctx.createImageData(ART_W, ART_H);
     const out = new Uint32Array(image.data.buffer);
@@ -165,26 +181,47 @@ export function Scene({ playing, piece: pieceName, painting, facts, story, clock
     let beat = -1; // the story beat the music has reached, or -1
     let told = Infinity; // seconds into telling the current beat; Infinity once told
     let pool: Spot | null = null; // where the current words' light falls, if they name a motif
-    let focus: Spot | null = null; // the pool while it is lit: the view pans to keep it on screen
+    let focus: Spot | null = null; // the pool while it is lit: on the stage the view pans to keep it on screen
     let words = false;
     const view = { s: 1, x: 0, y: 0, tx: 0, ty: 0 };
     let raf = 0;
     let last = 0;
     let since = 1; // seconds since the canvas was last redrawn
+    let copied = -Infinity; // when the surround was last copied, in ms
 
     const announce = () => setLabel(`Background painting: ${paintings[current].alt}`);
 
     // Where the painting is shown, in the window: the whole screen, or the hall's stage.
     const box = { left: 0, top: 0, w: innerWidth, h: innerHeight };
+    // In solo listening, the part of the window the whole painting is fitted into.
+    const clear = { left: 0, top: 0, w: innerWidth, h: innerHeight };
+    const fit = { x: 0, y: 0 };
     const bottomOf = (selector: string) => document.querySelector(selector)?.getBoundingClientRect().bottom ?? 0;
     const topOf = (selector: string) => document.querySelector(selector)?.getBoundingClientRect().top ?? innerHeight;
     /** Words stay below the update bar and the hall's programme… */
     const ceiling = () => Math.max(box.top, bottomOf(".update"), bottomOf(".hall-header"));
     /** …and above the player and the hall's audience. */
     const floor = () => Math.min(box.top + box.h, topOf(".player"), topOf(".hall-audience"));
+    /** …and left of the side panel while it is open beside the player (on narrow screens it is a bottom sheet). */
+    const wall = () => {
+      const panel = innerWidth > 720 ? document.querySelector(".drawer:not([hidden])")?.getBoundingClientRect() : null;
+      return Math.min(box.left + box.w, panel && panel.width > 0 ? panel.left : innerWidth);
+    };
+    /** The clear area between the update bar, the player and an open side panel, in window pixels. */
+    const measureClear = () => {
+      const top = Math.max(box.top, bottomOf(".update"));
+      const bottom = Math.max(top + 1, floor());
+      const right = Math.max(box.left + 1, wall());
+      return { left: box.left, top, w: right - box.left, h: bottom - top };
+    };
 
-    /** Pan so the lit motif sits in the clear space when the frame crops the painting; otherwise centre it. */
+    /** Pan so the lit motif sits in the clear space when the stage crops the painting; otherwise centre it. Shown whole, it stays put. */
     const aim = () => {
+      if (!props.current.stage) {
+        view.tx = fit.x;
+        view.ty = fit.y;
+        return;
+      }
       const s = view.s;
       let fx = ART_W / 2;
       let fy = ART_H / 2;
@@ -200,7 +237,19 @@ export function Scene({ playing, piece: pieceName, painting, facts, story, clock
     const layout = () => {
       const r = frameEl.getBoundingClientRect();
       Object.assign(box, { left: r.left, top: r.top, w: Math.max(1, r.width), h: Math.max(1, r.height) });
-      view.s = Math.max(box.w / ART_W, box.h / ART_H);
+      if (props.current.stage) view.s = Math.max(box.w / ART_W, box.h / ART_H);
+      else {
+        Object.assign(clear, measureClear());
+        const pad = innerWidth > 720 ? PAD : 0;
+        view.s = Math.max(0.01, Math.min((clear.w - 2 * pad) / ART_W, (clear.h - 2 * pad) / ART_H));
+        fit.x = clear.left - box.left + (clear.w - ART_W * view.s) / 2;
+        fit.y = clear.top - box.top + (clear.h - ART_H * view.s) / 2;
+        // The surround covers the whole window, a little past it, centred.
+        const g = Math.max(box.w / ART_W, box.h / ART_H) * SURROUND_GROW;
+        surround.style.width = `${ART_W * g}px`;
+        surround.style.height = `${ART_H * g}px`;
+        surround.style.transform = `translate(${((box.w - ART_W * g) / 2).toFixed(1)}px, ${((box.h - ART_H * g) / 2).toFixed(1)}px)`;
+      }
       for (const c of [canvas, glCanvas]) {
         c.style.width = `${ART_W * view.s}px`;
         c.style.height = `${ART_H * view.s}px`;
@@ -276,7 +325,7 @@ export function Scene({ playing, piece: pieceName, painting, facts, story, clock
     const placeFact = () => {
       const gutter = innerWidth < 600 ? 16 : 24;
       const left = Math.max(0, box.left) + gutter;
-      const right = Math.min(innerWidth, box.left + box.w) - gutter;
+      const right = (props.current.stage ? Math.min(innerWidth, box.left + box.w) : wall()) - gutter;
       const top = ceiling() + gutter;
       const bottom = floor() - 12;
       const w = factEl.offsetWidth;
@@ -340,12 +389,30 @@ export function Scene({ playing, piece: pieceName, painting, facts, story, clock
       light.dim = dim;
       const w = ART_W * view.s;
       const h = ART_H * view.s;
-      light.view = [-view.x / w, -view.y / h, box.w / w, box.h / h];
+      // The part of the painting in view: all of it when shown whole, the stage's crop otherwise.
+      const x0 = Math.max(0, -view.x / w);
+      const y0 = Math.max(0, -view.y / h);
+      light.view = [x0, y0, Math.min(1, (box.w - view.x) / w) - x0, Math.min(1, (box.h - view.y) / h) - y0];
       painter.draw(light);
     };
 
+    /** Copy the picture just drawn into the small surround, a few times a second (on every redraw when nothing moves). */
+    const copySurround = () => {
+      if (props.current.stage) return;
+      const now = performance.now();
+      if (!reduce.matches && now - copied < 1000 / SURROUND_FPS) return;
+      copied = now;
+      // Straight after drawing, so the WebGL canvas still holds its picture.
+      blurCtx.drawImage(painter ? glCanvas : canvas, 0, 0, SURROUND_W, SURROUND_H);
+    };
+
     const draw = () => {
-      if (painter) return glow();
+      if (painter) glow();
+      else drawPixels();
+      copySurround();
+    };
+
+    const drawPixels = () => {
       const still = reduce.matches;
       const f: Frame = { t: sim, still };
       paintings[current].render(from, f);
@@ -583,8 +650,23 @@ export function Scene({ playing, piece: pieceName, painting, facts, story, clock
     };
     const onResize = () => {
       layout();
+      copied = -Infinity;
       draw();
     };
+    // Refit when the update bar is dismissed, the player changes height or a side panel opens or closes.
+    let pending = 0;
+    const onChange = () => {
+      if (pending) return;
+      pending = requestAnimationFrame(() => {
+        pending = 0;
+        if (props.current.stage) return;
+        const r = frameEl.getBoundingClientRect();
+        Object.assign(box, { left: r.left, top: r.top, w: Math.max(1, r.width), h: Math.max(1, r.height) });
+        const c = measureClear();
+        if (c.left !== clear.left || c.top !== clear.top || c.w !== clear.w || c.h !== clear.h) onResize();
+      });
+    };
+    refit.current = onResize;
 
     announce();
     showFact();
@@ -598,6 +680,11 @@ export function Scene({ playing, piece: pieceName, painting, facts, story, clock
     // The frame changes size with the window, and when the hall's stage opens or closes.
     const resized = new ResizeObserver(onResize);
     resized.observe(frameEl);
+    const player = document.querySelector(".player");
+    const moved = new ResizeObserver(onChange);
+    if (player) moved.observe(player);
+    const changed = new MutationObserver(onChange);
+    changed.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
     reduce.addEventListener("change", onResize);
     return () => {
       stop();
@@ -606,13 +693,23 @@ export function Scene({ playing, piece: pieceName, painting, facts, story, clock
       glCanvas.removeEventListener("webglcontextrestored", onRestored);
       document.removeEventListener("visibilitychange", onVisibility);
       resized.disconnect();
+      moved.disconnect();
+      changed.disconnect();
+      cancelAnimationFrame(pending);
+      refit.current = null;
       reduce.removeEventListener("change", onResize);
     };
   }, []);
 
+  // Entering or leaving the hall switches between the stage's crop and the whole painting.
+  useEffect(() => {
+    refit.current?.();
+  }, [stage]);
+
   return (
     <>
       <div ref={frameRef} className={stage ? "scene-frame stage" : "scene-frame"}>
+        <canvas ref={surroundRef} className="scene-surround" aria-hidden="true" />
         <canvas ref={glRef} className="scene" role="img" aria-label={label} />
         <canvas ref={canvasRef} className="scene pixel" role="img" aria-label={label} hidden />
       </div>
