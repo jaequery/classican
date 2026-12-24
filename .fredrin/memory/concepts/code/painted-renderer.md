@@ -20,7 +20,10 @@ resource:
 
 `components/Scene.tsx` draws the painting into a `PaintRaster`, uploads it with its
 `look`, and feeds loudness from the recording's envelope. Without WebGL, or after a
-lost context, it shows the plain pixel painting instead.
+lost context, it shows the plain pixel painting instead. In solo listening it fits the
+whole painting between the update bar and the player (beside an open side panel) and
+fills the rest of the window with a 64×40 copy, refreshed a few times a second and
+blurred and dimmed by CSS; on the hall's stage it covers the stage and pans instead.
 
 Envelopes are measured ahead of time: `scripts/envelopes.mjs` writes
 the envelope files under public and `lib/durations.ts`; `lib/envelope.ts` reads them at

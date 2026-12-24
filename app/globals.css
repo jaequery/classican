@@ -33,14 +33,33 @@ body {
   overflow-x: hidden;
 }
 
-/* Full-screen painting behind everything. Scene sizes it to cover the
-   screen and pans it, so a lit motif stays in view on narrow screens.
+/* The painting behind everything. Scene fits the whole of it into the clear space between
+   the update bar and the player, and fills the rest of the window with a small, enlarged,
+   blurred and dimmed copy of it, so no flat bars show. On the concert hall's stage it is
+   cropped to fill the stage instead, and pans so a lit motif stays in view.
    The painted canvas is smooth; the pixel one (the fallback without WebGL)
    keeps its pixels square. */
 .scene-frame {
   position: fixed;
   inset: 0;
   overflow: hidden;
+}
+.scene-surround {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  transform-origin: 0 0;
+  filter: blur(38px) brightness(0.5) saturate(0.9);
+  pointer-events: none;
+}
+.scene-frame.stage .scene-surround {
+  display: none;
+}
+@media (min-width: 721px) {
+  .scene-frame:not(.stage) .scene {
+    box-shadow: 0 18px 60px rgb(0 0 0 / 0.55);
+  }
 }
 .scene {
   position: absolute;
