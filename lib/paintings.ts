@@ -163,6 +163,8 @@ export type Look = {
   };
   /** Stars twinkle with the high band in the dark parts of the picture above this line (art pixels). */
   stars?: number;
+  /** Why the picture has no `light` of its own, when it has none: it keeps the soft light from above. */
+  none?: string;
 };
 
 export type Painting = {
@@ -233,7 +235,38 @@ function fracture(seed: number, pairs: [number, number][], depth: number, box = 
     split(clipHalf(poly, o, [-n[0], -n[1]]), d - 1);
   };
   split(rect(box[0], box[1], box[2] - box[0], box[3] - box[1]), depth);
-  return planes;
+  return shareCorners(planes);
+}
+
+/**
+ * Where a plane's corner lies partway along a neighbour's edge, add that corner to the
+ * neighbour too. `drift` moves each corner on its own, so without this the corner moves
+ * and the straight edge beside it does not, opening a thin crack between the two planes
+ * that the pixel painting hid and the painted renderer shows.
+ */
+function shareCorners(planes: Plane[]): Plane[] {
+  const corners = planes.flatMap((p) => p.pts);
+  return planes.map((plane) => {
+    const pts: Pt[] = [];
+    plane.pts.forEach((a, i) => {
+      const b = plane.pts[(i + 1) % plane.pts.length];
+      pts.push(a);
+      const dx = b[0] - a[0];
+      const dy = b[1] - a[1];
+      const len2 = dx * dx + dy * dy;
+      if (len2 < 1e-9) return;
+      const along: [number, Pt][] = [];
+      for (const v of corners) {
+        const t = ((v[0] - a[0]) * dx + (v[1] - a[1]) * dy) / len2;
+        if (t <= 1e-6 || t >= 1 - 1e-6) continue;
+        const off = Math.abs((v[0] - a[0]) * dy - (v[1] - a[1]) * dx) / Math.sqrt(len2);
+        if (off < 1e-4 && !along.some(([s]) => Math.abs(s - t) < 1e-6)) along.push([t, v]);
+      }
+      along.sort((p, q) => p[0] - q[0]);
+      for (const [, v] of along) pts.push(v);
+    });
+    return { ...plane, pts };
+  });
 }
 
 function paintPlanes(r: Raster, planes: Plane[], f: Frame, line?: number) {
@@ -5613,7 +5646,7 @@ function renderHungarianRhapsodyC(r: Raster, f: Frame) {
   for (let k = 0; k < 6; k++) r.line(14, 64 + k * 1.4, 52, 64 + k * 1.4, c.string);
   r.fill(rect(15, 72, 2, 20), c.w0);
   r.fill(rect(49, 72, 2, 20), c.w0);
-  const hit = f.still ? 0 : Math.round(Math.sin(f.t * 6) * 2);
+  const hit = f.still ? 0 : Math.sin(f.t * 6) * 2;
   r.fill([[28, 48], [36, 48], [37, 60], [27, 60]], c.shirt);
   r.fill(ellipse(32, 44, 3, 3.5, 0, Math.PI * 2, 10), c.skin);
   r.fill(ellipse(32, 41, 3.5, 2, Math.PI, Math.PI * 2, 8), c.black);
@@ -5708,7 +5741,7 @@ function renderTeDeumC(r: Raster, f: Frame) {
   }
 
   // Two trumpeters raise their bells; the timpanist strikes.
-  const lift = Math.round(wave(f, 0.9) * 1.5);
+  const lift = wave(f, 0.9) * 1.5;
   for (const tx of [12, 36]) {
     r.fill([[tx - 4, 74], [tx + 4, 74], [tx + 4, 92], [tx - 4, 92]], c.red, c.dark, 3);
     r.fill(ellipse(tx, 70, 3, 3.5, 0, Math.PI * 2, 10), c.skin);
@@ -5718,7 +5751,7 @@ function renderTeDeumC(r: Raster, f: Frame) {
     r.fill([[tx + 15, 61 - lift], [tx + 19, 59 - lift], [tx + 19, 68 - lift], [tx + 15, 67 - lift]], c.gold, c.goldD, 3);
     r.fill([[tx + 6, 68 - lift], [tx + 12, 66 - lift], [tx + 12, 72 - lift], [tx + 6, 74 - lift]], c.blue);
   }
-  const strike = f.still ? 0 : Math.round(Math.max(0, Math.sin(f.t * 4)) * 3);
+  const strike = f.still ? 0 : Math.max(0, Math.sin(f.t * 4)) * 3;
   for (const dx of [124, 140]) {
     r.fill(ellipse(dx, 84, 7, 8, 0, Math.PI, 12).concat([[dx + 7, 84], [dx - 7, 84]]), c.drum, c.goldD, 3);
     r.fill(ellipse(dx, 84, 7, 2, 0, Math.PI * 2, 12), c.white);
@@ -5799,7 +5832,7 @@ function renderSarkaC(r: Raster, f: Frame) {
   r.line(58, 66, 62, 72, c.rope);
 
   // Ctirad rides up, armoured, to set her free.
-  const trot = Math.round(wave(f, 1.2) * 1);
+  const trot = wave(f, 1.2);
   const hx = 98;
   const hy = trot;
   r.fill([[hx - 16, 66 + hy], [hx + 10, 66 + hy], [hx + 12, 72 + hy], [hx + 8, 80 + hy], [hx - 14, 80 + hy], [hx - 18, 72 + hy]], c.horse);
@@ -5807,7 +5840,7 @@ function renderSarkaC(r: Raster, f: Frame) {
   r.fill([[hx - 25, 52 + hy], [hx - 20, 50 + hy], [hx - 27, 60 + hy], [hx - 31, 59 + hy]], c.horse);
   r.line(hx - 21, 51 + hy, hx - 17, 64 + hy, c.bark);
   r.dot(hx - 24, 54 + hy, c.rockD);
-  const step = f.still ? 0 : Math.round(Math.sin(f.t * 2.4) * 2);
+  const step = f.still ? 0 : Math.sin(f.t * 2.4) * 2;
   for (const [lx, s2] of [[hx - 14, step], [hx - 10, -step], [hx + 4, -step], [hx + 8, step]] as [number, number][]) {
     r.line(lx, 80 + hy, lx + s2, 93, c.horse);
     r.line(lx + 1, 80 + hy, lx + 1 + s2, 93, c.horse);
@@ -5880,7 +5913,7 @@ function renderFurEliseC(r: Raster, f: Frame) {
   r.fill(rect(76, 30, 28, 2), c.frame);
   for (let k = 0; k < 4; k++) {
     const fall = f.still ? k * 9 : (f.t * 2.5 + k * 9) % 40;
-    r.dot(Math.round(80 + k * 6 + Math.sin(f.t * 0.8 + k) * 3), Math.round(56 + fall * 0.9), c.blossom);
+    r.dot(80 + k * 6 + Math.sin(f.t * 0.8 + k) * 3, 56 + fall * 0.9, c.blossom);
   }
 
   // A silhouette in a gilt oval: whoever Elise was, she keeps her face turned away.
@@ -5905,7 +5938,7 @@ function renderFurEliseC(r: Raster, f: Frame) {
   for (let x = 18; x < 53; x += 3) if (x % 21 !== 0) r.fill(rect(x, 57, 1, 3), c.ebony);
   for (const x of [6, 38, 70]) r.fill([[x - 1, 67], [x + 2, 67], [x + 1, 90], [x, 90]], c.wood);
   r.fill(rect(60, 47, 3, 7), c.wax);
-  const flick = Math.round(wave(f, 3.1) * 0.6);
+  const flick = wave(f, 3.1) * 0.6;
   r.fill([[60 + flick, 46], [61.5, 41 + flick], [63 - flick, 46]], c.flame);
 }
 
@@ -5966,7 +5999,7 @@ function renderToccataC(r: Raster, f: Frame) {
   for (let n = 0; n < 8; n++) r.dot(116 + n * 3, 66 - Math.abs(n - 3.5) * 2 - (n === run ? 1 : 0), c.ink);
   r.fill(rect(124, 76, 4, 18), c.wood);
   r.fill(rect(150, 70, 4, 24), c.wax);
-  const flick = Math.round(wave(f, 3.3) * 0.6);
+  const flick = wave(f, 3.3) * 0.6;
   r.fill([[150 + flick, 69], [152, 63 + flick], [154 - flick, 69]], c.flame);
 }
 
@@ -6172,7 +6205,7 @@ function renderWaterMusicC(r: Raster, f: Frame) {
   r.fill([[84, 72], [150, 72], [144, 82], [90, 82]], c.hull, c.hullL, 3);
   for (let i = 0; i < 7; i++) {
     const x = 90 + i * 8;
-    const bob = f.still ? 0 : Math.round(wave(f, 2, i) * 0.7);
+    const bob = f.still ? 0 : wave(f, 2, i) * 0.7;
     r.fill([[x - 2, 72], [x + 3, 72], [x + 2, 62 + bob], [x - 1, 62 + bob]], c.robe);
     r.fill(ellipse(x + 0.5, 60 + bob, 2, 2.2, 0, Math.PI * 2, 8), c.skin);
   }
@@ -6317,7 +6350,7 @@ function renderSugarPlumC(r: Raster, f: Frame) {
     for (let k = 0; k < 7; k++) {
       const u = f.still ? k / 7 : ((f.t * 0.5 + k / 7 + ph) % 1);
       const dx = (k % 2 ? 1 : -1) * u * (5 + k);
-      r.dot(Math.round(fx + dx), Math.round(76 - Math.sin(u * Math.PI) * (18 + k)), k % 3 ? c.drop : c.dropL);
+      r.dot(fx + dx, 76 - Math.sin(u * Math.PI) * (18 + k), k % 3 ? c.drop : c.dropL);
     }
   }
 
@@ -6333,7 +6366,7 @@ function renderSugarPlumC(r: Raster, f: Frame) {
   r.dot(12 + ring * 5, 57, c.dropL);
 
   // The Sugar Plum Fairy on pointe, arms up, her tutu a plate of pink petals.
-  const bob = Math.round(wave(f, 2.2));
+  const bob = wave(f, 2.2);
   const fy = 40 + bob;
   r.fill(ellipse(70, fy + 4, 13, 5, 0, Math.PI * 2, 18), c.tutu, c.pinkL, 3);
   r.fill([[66, fy + 3], [74, fy + 3], [73, fy - 12], [67, fy - 12]], c.pink, c.tutu, 2);
@@ -6383,7 +6416,7 @@ function renderSwanLakeC(r: Raster, f: Frame) {
   r.dot(127, 25, c.moonS);
   r.dot(120, 24, c.moonS);
   for (let k = 0; k < 8; k++) {
-    const gx = 124 + Math.round(wave(f, 1.3, k) * 2) + (k % 2 ? 2 : -2);
+    const gx = 124 + wave(f, 1.3, k) * 2 + (k % 2 ? 2 : -2);
     r.line(gx - 4 + k, 60 + k * 4, gx + 4 - k * 0.3, 60 + k * 4, c.gleam);
   }
 
@@ -6396,12 +6429,12 @@ function renderSwanLakeC(r: Raster, f: Frame) {
   for (const px of [4, 46, 56]) r.fill([[px - 5, 58], [px, 36], [px + 5, 58]], c.pine);
 
   // The swan: a long curved neck, a crowned head, wings lifted a little.
-  const sway = Math.round(wave(f, 0.7) * 1.2);
+  const sway = wave(f, 0.7) * 1.2;
   r.fill(ellipse(76, 74, 20, 8, 0, Math.PI * 2, 20), c.swan, c.swanS, 3);
   r.fill([[58, 72], [48, 56], [56, 66], [66, 70]], c.swan, c.swanS, 2);
   r.fill([[84, 72], [98, 54 + sway], [104, 68], [96, 74]], c.swan, c.swanS, 2);
-  for (let k = 0; k < 10; k++) {
-    const t = k / 9;
+  for (let k = 0; k < 60; k++) {
+    const t = k / 59;
     r.fill(ellipse(60 - Math.sin(t * 2.4) * 8, 68 - t * 30, 3.2 - t * 0.6, 2.4, 0, Math.PI * 2, 8), c.swan, c.swanS, 2);
   }
   r.fill(ellipse(56 + sway, 38, 3.6, 2.8, 0, Math.PI * 2, 10), c.swan);
@@ -6443,7 +6476,7 @@ const slavonicGroundC = fracture(831, [[slavonicC.c.hill0, slavonicC.c.hill1], [
 
 function dancerS(r: Raster, f: Frame, x: number, y: number, skirt: number, bodice: number, phase: number) {
   const { c } = slavonicC;
-  const turn = Math.round(wave(f, 2.4, phase) * 3);
+  const turn = wave(f, 2.4, phase) * 3;
   r.fill([[x - 2, y], [x + 2, y], [x + 7 + turn, y + 12], [x - 7 + turn, y + 12]], skirt, c.white, 2);
   r.fill(rect(x - 2, y - 8, 4, 8), bodice);
   r.fill(ellipse(x, y - 11, 2.4, 2.6, 0, Math.PI * 2, 8), c.skin);
@@ -6474,7 +6507,7 @@ function renderSlavonicC(r: Raster, f: Frame) {
   // A linden tree on the green, a swing of leaves in the breeze.
   r.fill(rect(16, 40, 4, 22), c.trunk);
   for (const [lx, ly, lr] of [[12, 34, 9], [24, 33, 9], [18, 25, 9]] as [number, number, number][])
-    r.fill(ellipse(lx + Math.round(wave(f, 0.6, lx) * 0.8), ly, lr, lr * 0.8, 0, Math.PI * 2, 14), c.linden, c.lindenL, 3);
+    r.fill(ellipse(lx + wave(f, 0.6, lx) * 0.8, ly, lr, lr * 0.8, 0, Math.PI * 2, 14), c.linden, c.lindenL, 3);
 
   // A fiddler on a barrel, bow sawing back and forth.
   r.fill(rect(30, 66, 10, 12), c.trunk);
@@ -6483,7 +6516,7 @@ function renderSlavonicC(r: Raster, f: Frame) {
   r.fill(rect(32, 46, 6, 3), c.black);
   r.fill(ellipse(40, 58, 3, 2.2, 0, Math.PI * 2, 8), c.fiddle);
   r.line(37, 56, 43, 55, c.fiddle);
-  const bow = Math.round(wave(f, 5) * 3);
+  const bow = wave(f, 5) * 3;
   r.line(38 + bow, 52, 48 + bow, 63, c.white);
   r.line(33, 58, 40, 58, c.skin);
 
@@ -6543,7 +6576,7 @@ function renderNimrodC(r: Raster, f: Frame) {
   r.line(hx + 9, hy - 18, hx + 9, hy - 6, c.bow);
   r.line(hx + 8, hy - 17, hx + 8, hy - 7, c.paperS);
   r.line(hx - 3, hy - 9, hx - 5, hy - 15, c.bow);
-  r.fill(ellipse(hx - 12 + Math.round(wave(f, 0.5)), hy + 3, 4, 2, 0, Math.PI * 2, 8), c.hunter);
+  r.fill(ellipse(hx - 12 + wave(f, 0.5), hy + 3, 4, 2, 0, Math.PI * 2, 8), c.hunter);
   r.fill(rect(hx - 15, hy + 3, 2, 4), c.hunter);
 
   // A desk with the score open, a quill, a candle.
@@ -6557,7 +6590,7 @@ function renderNimrodC(r: Raster, f: Frame) {
   r.line(58, 66, 70, 48, c.quill);
   r.line(70, 48, 72, 45, c.ink);
   r.fill(rect(2, 58, 3, 8), c.wax);
-  const flick = Math.round(wave(f, 3.1) * 0.6);
+  const flick = wave(f, 3.1) * 0.6;
   r.fill([[2 + flick, 57], [3.5, 52 + flick], [5 - flick, 57]], c.flame);
 
   // A wreath of poppies for the Cenotaph.
@@ -6626,7 +6659,7 @@ function renderScheherazadeC(r: Raster, f: Frame) {
   }
 
   // The young prince and young princess on the balcony, side by side.
-  const sway = Math.round(wave(f, 0.9) * 1.2);
+  const sway = wave(f, 0.9) * 1.2;
   r.fill([[26, 86], [44, 86], [42, 58], [28, 58]], c.prince, c.tile, 2);
   r.fill(ellipse(35, 52, 4.2, 4.6, 0, Math.PI * 2, 10), c.skin);
   r.fill(ellipse(35, 48, 5, 3, Math.PI, Math.PI * 2, 10), c.turban);
@@ -6642,7 +6675,7 @@ function renderScheherazadeC(r: Raster, f: Frame) {
   r.fill(ellipse(142, 45, 6, 4, Math.PI, Math.PI * 2, 10), c.turban);
   r.line(139, 52, 145, 52, c.black);
   r.fill(ellipse(124, 80, 3, 2, 0, Math.PI * 2, 8), c.lamp);
-  r.dot(124 + Math.round(wave(f, 3) * 0.6), 77, c.lamp);
+  r.dot(124 + wave(f, 3) * 0.6, 77, c.lamp);
 
   // A violin lying on a cushion between them, the voice of Scheherazade.
   r.fill(ellipse(88, 82, 8, 5, 0, Math.PI * 2, 14), c.violin, c.violinL, 2);
@@ -6716,7 +6749,7 @@ function renderAveC(r: Raster, f: Frame) {
   r.fill(ellipse(28, 52 + sway, 2.4, 2.8, 0, Math.PI * 2, 10), c.skin);
   r.line(25, 60, 27, 54, c.skin);
   r.line(31, 60, 29, 54, c.skin);
-  const flick = Math.round(wave(f, 3.3) * 0.6);
+  const flick = wave(f, 3.3) * 0.6;
   r.fill([[39 + flick, 74], [40.5, 68 + flick], [42 - flick, 74]], c.glow);
   r.fill(rect(39, 74, 3, 3), c.moon);
   for (let k = 0; k < 4; k++) r.dot(30 + k * 5, f.still ? 40 : 40 + ((f.t * 3 + k * 7) % 14), c.glow);
@@ -6784,7 +6817,7 @@ function renderHdFiveC(r: Raster, f: Frame) {
   r.fill(ellipse(72, 46, 4, 4.6, 0, Math.PI * 2, 12), c.skin);
   r.fill([[67, 43], [77, 43], [76, 38], [68, 38]], c.coat);
   r.fill(rect(66, 86, 5, 3), c.boot);
-  r.fill(rect(74 + (f.still ? 0 : Math.round(Math.max(0, Math.sin(f.t * 5)))), 86, 5, 3), c.boot);
+  r.fill(rect(74 + (f.still ? 0 : Math.max(0, Math.sin(f.t * 5))), 86, 5, 3), c.boot);
   r.fill([[96, 90], [108 + flare * 0.3, 90], [104 + flare, 78], [100 - flare * 0.3, 60], [92 - flare * 0.4, 78]], c.red, c.redL, 5);
   r.fill([[97, 62], [103, 62], [102, 52], [98, 52]], c.white);
   r.fill(ellipse(100, 46, 4, 4.6, 0, Math.PI * 2, 12), c.skin);
@@ -6949,7 +6982,7 @@ function renderPavaneC(r: Raster, f: Frame) {
   r.fill(ellipse(140, 66, 8, 8, 0, Math.PI * 2, 24), c.w0);
   r.fill([[148, 62], [156, 50], [158, 56], [150, 70]], c.horn, c.hornD, 3);
   r.line(140, 77, 140, 92, c.hornD);
-  const flick = Math.round(wave(f, 3.1) * 0.6);
+  const flick = wave(f, 3.1) * 0.6;
   r.fill(rect(24, 78, 3, 7), c.lace);
   r.fill([[24 + flick, 77], [25.5, 72 + flick], [27 - flick, 77]], c.flame);
 }
@@ -7025,7 +7058,7 @@ function renderJupiterC(r: Raster, f: Frame) {
     const a = spin + (k / 8) * Math.PI * 2;
     const dx = 52 + Math.cos(a) * 24;
     const dy = 88 + Math.sin(a) * 4;
-    const lift = f.still ? 0 : Math.round(Math.max(0, Math.sin(f.t * 4 + k * 1.3)) * 2);
+    const lift = f.still ? 0 : Math.max(0, Math.sin(f.t * 4 + k * 1.3)) * 2;
     const col = [c.dance, c.danceB, c.danceC][k % 3];
     r.fill([[dx - 2, dy - lift], [dx + 2, dy - lift], [dx + 1, dy - 8 - lift], [dx - 1, dy - 8 - lift]], col);
     r.dot(dx, dy - 10 - lift, c.skin);
@@ -7201,7 +7234,7 @@ function renderRaindropC(r: Raster, f: Frame) {
   r.tint([[70, 78], [100, 78], [96, 100], [74, 100]], { [c.fl0]: c.fl1, [c.fl1]: c.glow }, 5);
   r.fill(rect(82, 66, 6, 12), c.lamp);
   r.fill(rect(79, 76, 12, 3), c.lamp);
-  const flick = Math.round(wave(f, 3.4) * 0.6);
+  const flick = wave(f, 3.4) * 0.6;
   r.fill([[83 + flick, 65], [85, 59 + flick], [87 - flick, 65]], c.flame);
 }
 
@@ -7269,7 +7302,7 @@ function renderLiebestraumC(r: Raster, f: Frame) {
   for (const x of [80, 146]) r.fill(rect(x, 78, 3, 22), c.piano);
   r.fill(rect(134, 32, 5, 8), c.vase);
   r.line(136, 32, 136, 20, c.stem);
-  const sway = Math.round(wave(f, 0.5) * 0.6);
+  const sway = wave(f, 0.5) * 0.6;
   r.fill(ellipse(136 + sway, 17, 4, 4, 0, Math.PI * 2, 10), c.rose);
   r.fill(ellipse(135 + sway, 16, 1.8, 1.8, 0, Math.PI * 2, 8), c.roseL);
   r.tint([[70, 80], [100, 80], [94, 100], [60, 100]], { [c.fl0]: c.fl1, [c.fl1]: c.w2 }, 5);
@@ -7309,7 +7342,7 @@ function renderMoscowC(r: Raster, f: Frame) {
   r.fill(rect(-4, 74, 168, 30), c.snow0, c.snow1, 6);
   for (let k = 0; k < 10; k++) {
     const fall = f.still ? k * 7 : (f.t * 4 + k * 13) % 80;
-    r.dot(Math.round(6 + k * 16 + Math.sin(f.t * 0.6 + k) * 3), Math.round(fall), c.snow1);
+    r.dot(6 + k * 16 + Math.sin(f.t * 0.6 + k) * 3, fall, c.snow1);
   }
 
   // The tower: brick stages, a clock face, a gold onion dome and a red star.
@@ -7336,7 +7369,7 @@ function renderMoscowC(r: Raster, f: Frame) {
   const bell: Pt[] = [[-5, -8], [5, -8], [6, -4], [9, 6], [12, 14], [-12, 14], [-9, 6], [-6, -4]];
   r.fill(place(bell, 124, 38, swing).map((p) => p), c.bell, c.bellL, 5);
   r.fill(place([[-12, 14], [12, 14], [12, 16], [-12, 16]], 124, 38, swing), c.bellD);
-  r.line(124, 27, Math.round(124 + Math.sin(swing) * 8), 31, c.rope);
+  r.line(124, 27, 124 + Math.sin(swing) * 8, 31, c.rope);
   r.fill(ellipse(124 + Math.sin(swing) * 14, 38 + 17, 2.4, 2.4, 0, Math.PI * 2, 8), c.bellD);
 
   // Forty rubles: a small stack of coins on the snow.
@@ -7426,6 +7459,7 @@ export const paintings: Painting[] = [
     colors: gym.colors,
     motifs: { dancers: [60, 54, 20], frieze: [30, 24, 13], composer: [140, 52, 17] },
     render: renderGymnopedie,
+    look: { light: { at: [36, -30], color: "#ffe0b0", strength: 0.8 }, subject: { colors: [gym.c.blk] } },
   },
   {
     id: "clair-de-lune",
@@ -7433,6 +7467,7 @@ export const paintings: Painting[] = [
     colors: lune.colors,
     motifs: { moon: [124, 21, 13], fountain: [66, 58, 27] },
     render: renderClairDeLune,
+    look: { light: { at: [124, 21], r: 10, color: "#eef0dc" }, subject: { colors: [lune.c.robe, lune.c.robe2, lune.c.mask] }, stars: 40 },
   },
   {
     id: "goldberg",
@@ -7440,6 +7475,7 @@ export const paintings: Painting[] = [
     colors: gold.colors,
     motifs: { harpsichord: [72, 38, 27], keyboards: [60, 56, 13], candle: [141, 44, 13] },
     render: renderGoldberg,
+    look: { light: { at: [141, 40], r: 2, color: "#ffc46a", strength: 1.2 }, subject: { colors: [gold.c.wood, gold.c.woodLight, gold.c.lid] } },
   },
   {
     id: "gnossienne",
@@ -7447,6 +7483,7 @@ export const paintings: Painting[] = [
     colors: gno.colors,
     motifs: { columns: [48, 46, 27], stave: [128, 51, 17] },
     render: renderGnossienne,
+    look: { light: { at: [150, -24], color: "#fff0d0", strength: 0.8 }, subject: { colors: [gno.c.red, gno.c.redDark] } },
   },
   {
     id: "nocturne",
@@ -7454,6 +7491,7 @@ export const paintings: Painting[] = [
     colors: noct.colors,
     motifs: { piano: [44, 54, 22], window: [118, 26, 17], rooftops: [118, 64, 14] },
     render: renderNocturne,
+    look: { light: { at: [127, 17], r: 5, color: "#e4e8ff" }, subject: { colors: [noct.c.piano, noct.c.pianoLight] } },
   },
   {
     id: "cello-prelude",
@@ -7461,6 +7499,7 @@ export const paintings: Painting[] = [
     colors: cel.colors,
     motifs: { cello: [100, 56, 26], score: [35, 51, 22] },
     render: renderCello,
+    look: { light: { at: [100, 14], color: "#ffcf80", strength: 1.1 }, subject: { colors: [cel.c.amber, cel.c.amberL, cel.c.dark] } },
   },
   {
     id: "traumerei",
@@ -7468,6 +7507,7 @@ export const paintings: Painting[] = [
     colors: tra.colors,
     motifs: { dreamer: [40, 66, 22], window: [122, 30, 22], horse: [128, 74, 16] },
     render: renderTraumerei,
+    look: { light: { at: [131, 17], color: "#f0e8c0" }, subject: { colors: [tra.c.quilt, tra.c.quiltL, tra.c.pillow, tra.c.skin] } },
   },
   {
     id: "well-tempered",
@@ -7475,6 +7515,7 @@ export const paintings: Painting[] = [
     colors: wtc.colors,
     motifs: { keyboard: [52, 73, 24], figure: [55, 42, 22], circle: [126, 38, 25] },
     render: renderWellTempered,
+    look: { light: { at: [126, 38], color: "#f0c870", strength: 0.8 }, subject: { colors: [wtc.c.ivory] } },
   },
   {
     id: "morning-mood",
@@ -7482,6 +7523,7 @@ export const paintings: Painting[] = [
     colors: mor.colors,
     motifs: { sun: [100, 56, 17], desert: [50, 82, 22], flute: [124, 88, 15] },
     render: renderMorning,
+    look: { light: { at: [100, 58], r: 14, color: "#ffe6a8" }, subject: { colors: [mor.c.palm, mor.c.palmL] } },
   },
   {
     id: "mozart-salon",
@@ -7489,6 +7531,7 @@ export const paintings: Painting[] = [
     colors: moz.colors,
     motifs: { fortepiano: [50, 64, 24], portrait: [124, 34, 20], candles: [79, 42, 10] },
     render: renderMozart,
+    look: { light: { at: [79, 36], color: "#ffd27a", strength: 1.1 }, subject: { colors: [moz.c.wood, moz.c.woodL] } },
   },
   {
     id: "air",
@@ -7496,6 +7539,7 @@ export const paintings: Painting[] = [
     colors: air.colors,
     motifs: { window: [40, 50, 26], violin: [116, 50, 24] },
     render: renderAir,
+    look: { light: { at: [40, 30], color: "#f4e2b0" }, subject: { colors: [air.c.violin, air.c.violinL, air.c.violinD] } },
   },
   {
     id: "moonlight",
@@ -7503,6 +7547,7 @@ export const paintings: Painting[] = [
     colors: mln.colors,
     motifs: { moon: [118, 22, 13], lake: [118, 82, 18], boat: [50, 70, 12] },
     render: renderMoonlight,
+    look: { light: { at: [118, 22], r: 9, color: "#eef0dc" }, water: { y: 62, ripple: [50, 72], path: true }, subject: { colors: [mln.c.boat] }, stars: 50 },
   },
   {
     id: "swan",
@@ -7510,6 +7555,7 @@ export const paintings: Painting[] = [
     colors: swn.colors,
     motifs: { swan: [76, 54, 24], reeds: [148, 66, 14] },
     render: renderSwan,
+    look: { light: { at: [120, 36], color: "#f0c0c8", strength: 0.8 }, water: { y: 56, ripple: [76, 70] }, subject: { colors: [swn.c.swan, swn.c.swanS, swn.c.beak], above: 69 } },
   },
   {
     id: "gondola",
@@ -7517,6 +7563,7 @@ export const paintings: Painting[] = [
     colors: gon.colors,
     motifs: { gondola: [82, 72, 22], gondolier: [58, 54, 14], palazzi: [20, 38, 20] },
     render: renderGondola,
+    look: { light: { at: [80, 40], color: "#ffc890", strength: 0.9 }, water: { y: 70, ripple: [82, 78], path: true }, subject: { colors: [gon.c.black], above: 80 } },
   },
   {
     id: "warsaw",
@@ -7524,6 +7571,7 @@ export const paintings: Painting[] = [
     colors: war.colors,
     motifs: { manuscript: [54, 76, 20], candle: [100, 56, 13], window: [129, 29, 22] },
     render: renderWarsaw,
+    look: { light: { at: [100, 46], color: "#ffc46a", strength: 1.2 }, subject: { colors: [war.c.paper, war.c.quill] } },
   },
   {
     id: "new-world",
@@ -7531,6 +7579,7 @@ export const paintings: Painting[] = [
     colors: nwA.colors,
     motifs: { ship: [78, 62, 16], moon: [38, 20, 11], horn: [128, 80, 18] },
     render: renderNewWorldA,
+    look: { light: { at: [38, 20], r: 7, color: "#f4e8c8" }, water: { y: 58, ripple: [78, 66], path: true }, subject: { colors: [nwA.c.hull, nwA.c.smoke], above: 66 }, stars: 48 },
   },
   {
     id: "moldau",
@@ -7538,6 +7587,7 @@ export const paintings: Painting[] = [
     colors: vltA.colors,
     motifs: { springs: [50, 32, 14], river: [70, 78, 20], castle: [132, 38, 18] },
     render: renderMoldauA,
+    look: { light: { at: [20, -20], color: "#fff6e4", strength: 0.7 }, subject: { colors: [vltA.c.wall, vltA.c.roof] } },
   },
   {
     id: "moldau-hunt",
@@ -7545,6 +7595,7 @@ export const paintings: Painting[] = [
     colors: vltHunt.colors,
     motifs: { hunter: [56, 72, 18], stag: [124, 72, 16] },
     render: renderMoldauHunt,
+    look: { light: { at: [120, -10], color: "#e8f0c8", strength: 0.7 }, subject: { colors: [vltHunt.c.coat, vltHunt.c.brass, vltHunt.c.stag] } },
   },
   {
     id: "moldau-wedding",
@@ -7552,6 +7603,7 @@ export const paintings: Painting[] = [
     colors: vltWed.colors,
     motifs: { dancers: [74, 68, 26], fiddler: [24, 68, 12], cottage: [129, 38, 18] },
     render: renderMoldauWedding,
+    look: { light: { at: [20, 10], color: "#ffd890", strength: 0.7 }, subject: { colors: [vltWed.c.red, vltWed.c.blue, vltWed.c.white] } },
   },
   {
     id: "moldau-nymphs",
@@ -7559,6 +7611,7 @@ export const paintings: Painting[] = [
     colors: vltNym.colors,
     motifs: { nymphs: [70, 74, 30], moon: [118, 20, 12], ruins: [18, 30, 16] },
     render: renderMoldauNymphs,
+    look: { light: { at: [118, 20], r: 8, color: "#e4e8ff" }, water: { y: 60, ripple: [70, 76], path: true }, subject: { colors: [vltNym.c.nymph, vltNym.c.veil], above: 90 }, stars: 50 },
   },
   {
     id: "moldau-rapids",
@@ -7566,6 +7619,7 @@ export const paintings: Painting[] = [
     colors: vltRap.colors,
     motifs: { rapids: [80, 76, 26] },
     render: renderMoldauRapids,
+    look: { light: { at: [80, -30], color: "#e8f0f4", strength: 0.6 }, water: { y: 30, ripple: [80, 76] }, subject: { colors: [vltRap.c.rock] } },
   },
   {
     id: "moldau-vysehrad",
@@ -7573,6 +7627,7 @@ export const paintings: Painting[] = [
     colors: vltVys.colors,
     motifs: { castle: [132, 24, 22], river: [60, 76, 24], prague: [42, 44, 16] },
     render: renderMoldauVysehrad,
+    look: { light: { at: [40, 46], color: "#ffd090" }, water: { y: 54, ripple: [60, 76], path: true }, subject: { colors: [vltVys.c.wall, vltVys.c.roof] } },
   },
   {
     id: "mountain-king",
@@ -7580,6 +7635,7 @@ export const paintings: Painting[] = [
     colors: mkA.colors,
     motifs: { king: [80, 46, 20], trolls: [32, 72, 18], torch: [132, 38, 12] },
     render: renderMountainKingA,
+    look: { light: { at: [132, 34], color: "#ffb050", strength: 1.2 }, subject: { colors: [mkA.c.gold, mkA.c.goldD] } },
   },
   {
     id: "anitra",
@@ -7587,6 +7643,7 @@ export const paintings: Painting[] = [
     colors: aniA.colors,
     motifs: { dancer: [82, 54, 20], lamp: [48, 20, 13], purse: [26, 80, 12] },
     render: renderAnitraA,
+    look: { light: { at: [48, 20], color: "#ffc870", strength: 1.1 }, subject: { colors: [aniA.c.veil, aniA.c.veilD] } },
   },
   {
     id: "vienna-woods",
@@ -7594,6 +7651,7 @@ export const paintings: Painting[] = [
     colors: vwA.colors,
     motifs: { zither: [70, 76, 22], bird: [102, 25, 12], woods: [30, 34, 22] },
     render: renderViennaWoodsA,
+    look: { light: { at: [80, -20], color: "#fff0c0", strength: 0.8 }, subject: { colors: [vwA.c.zither, vwA.c.zitherD] } },
   },
   {
     id: "tchaikovsky-concerto",
@@ -7601,6 +7659,7 @@ export const paintings: Painting[] = [
     colors: tcA.colors,
     motifs: { piano: [80, 60, 26], horns: [56, 30, 20], keys: [36, 56, 12] },
     render: renderTchaikovskyA,
+    look: { light: { at: [80, -10], color: "#fff0c8" }, subject: { colors: [tcA.c.piano, tcA.c.pianoL] } },
   },
   {
     id: "rachmaninoff-adagio",
@@ -7608,6 +7667,7 @@ export const paintings: Painting[] = [
     colors: rcA.colors,
     motifs: { window: [114, 36, 26], piano: [48, 68, 24], woodwinds: [52, 58, 14] },
     render: renderRachmaninoffA,
+    look: { light: { at: [124, 48], color: "#fff2d0", strength: 0.9 }, subject: { colors: [rcA.c.piano, rcA.c.pianoL, rcA.c.silver] } },
   },
   {
     id: "great-gate",
@@ -7615,6 +7675,7 @@ export const paintings: Painting[] = [
     colors: ggA.colors,
     motifs: { gate: [66, 60, 26], dome: [66, 16, 14], bells: [129, 38, 12] },
     render: renderGreatGateA,
+    look: { light: { at: [20, -20], color: "#fff6e4", strength: 0.7 }, subject: { colors: [ggA.c.gold, ggA.c.dome, ggA.c.domeL] } },
   },
   {
     id: "steppes",
@@ -7622,6 +7683,7 @@ export const paintings: Painting[] = [
     colors: stpA.colors,
     motifs: { caravan: [80, 62, 24], riders: [60, 78, 18], steppe: [130, 30, 18] },
     render: renderSteppesA,
+    look: { light: { at: [132, 26], r: 8, color: "#fff4d8", strength: 0.7 }, subject: { colors: [stpA.c.camel, stpA.c.camelL, stpA.c.pack] } },
   },
   {
     id: "danse-macabre",
@@ -7629,6 +7691,7 @@ export const paintings: Painting[] = [
     colors: dmA.colors,
     motifs: { death: [74, 52, 18], skeletons: [34, 70, 18], clock: [138, 22, 12] },
     render: renderDanseMacabreA,
+    look: { light: { at: [26, 18], color: "#e4e8ff" }, subject: { colors: [dmA.c.bone, dmA.c.boneS] }, stars: 40 },
   },
   {
     id: "jesu-joy",
@@ -7636,6 +7699,7 @@ export const paintings: Painting[] = [
     colors: jjB.colors,
     motifs: { choir: [54, 62, 22], triplets: [74, 44, 22], trumpet: [134, 84, 16] },
     render: renderJesuJoyB,
+    look: { light: { at: [80, -20], color: "#ffe8c0", strength: 0.9 }, subject: { colors: [jjB.c.robe, jjB.c.robeL, jjB.c.collar] } },
   },
   {
     id: "badinerie",
@@ -7643,6 +7707,7 @@ export const paintings: Painting[] = [
     colors: badB.colors,
     motifs: { flute: [84, 62, 26], notes: [106, 26, 22], mask: [30, 26, 16] },
     render: renderBadinerieB,
+    look: { none: "An abstract field of blue planes, with no room or sky for a light to sit in: it keeps the soft light from above." },
   },
   {
     id: "blacksmith",
@@ -7650,6 +7715,7 @@ export const paintings: Painting[] = [
     colors: bsB.colors,
     motifs: { anvil: [92, 72, 20], hearth: [136, 44, 18], rain: [24, 54, 20] },
     render: renderBlacksmithB,
+    look: { light: { at: [136, 46], color: "#ff9a40", strength: 1.3 }, subject: { colors: [bsB.c.iron, bsB.c.ironL] } },
   },
   {
     id: "mandolin",
@@ -7657,6 +7723,7 @@ export const paintings: Painting[] = [
     colors: manB.colors,
     motifs: { mandolin: [106, 56, 28], venice: [28, 40, 20] },
     render: renderMandolinB,
+    look: { light: { at: [40, 52], color: "#ffc070", strength: 0.9 }, water: { y: 60, ripple: [60, 80], path: true }, subject: { colors: [manB.c.body, manB.c.bodyL, manB.c.top] } },
   },
   {
     id: "spring",
@@ -7664,6 +7731,7 @@ export const paintings: Painting[] = [
     colors: spgB.colors,
     motifs: { birds: [50, 24, 22], stream: [82, 80, 20], storm: [132, 26, 22] },
     render: renderSpringB,
+    look: { light: { at: [10, -20], color: "#fff4d0", strength: 0.7 }, subject: { colors: [spgB.c.bird] } },
   },
   {
     id: "albinoni",
@@ -7671,6 +7739,7 @@ export const paintings: Painting[] = [
     colors: albB.colors,
     motifs: { oboe: [98, 80, 24], paper: [38, 74, 20], window: [125, 34, 20] },
     render: renderAlbinoniB,
+    look: { light: { at: [125, 40], color: "#f0b8a8" }, subject: { colors: [albB.c.oboe, albB.c.oboeL, albB.c.silver] } },
   },
   {
     id: "nachtmusik",
@@ -7678,6 +7747,7 @@ export const paintings: Painting[] = [
     colors: nmB.colors,
     motifs: { players: [90, 66, 30], rocket: [128, 30, 18], lantern: [36, 38, 12] },
     render: renderNachtmusikB,
+    look: { light: { at: [36, 38], color: "#ffcc66", strength: 1.1 }, subject: { colors: [nmB.c.sil] }, stars: 30 },
   },
   {
     id: "magic-flute",
@@ -7685,6 +7755,7 @@ export const paintings: Painting[] = [
     colors: mfB.colors,
     motifs: { temples: [80, 48, 28], flute: [80, 80, 18], moon: [124, 18, 11] },
     render: renderMagicFluteB,
+    look: { light: { at: [124, 18], color: "#e4e8ff" }, subject: { colors: [mfB.c.gilt, mfB.c.giltL] } },
   },
   {
     id: "pathetique",
@@ -7692,6 +7763,7 @@ export const paintings: Painting[] = [
     colors: patB.colors,
     motifs: { copyist: [96, 54, 18], shelves: [130, 36, 26], score: [68, 54, 14] },
     render: renderPathetiqueB,
+    look: { light: { at: [46, 50], r: 3, color: "#ffd27a", strength: 1.1 }, subject: { colors: [patB.c.paper, patB.c.skin] } },
   },
   {
     id: "fifth",
@@ -7699,6 +7771,7 @@ export const paintings: Painting[] = [
     colors: fifB.colors,
     motifs: { door: [30, 56, 24], motif: [86, 40, 22], bird: [136, 62, 13] },
     render: renderFifthB,
+    look: { light: { at: [86, 40], color: "#ffb080", strength: 0.9 }, subject: { colors: [fifB.c.yellow] } },
   },
   {
     id: "pastoral",
@@ -7706,6 +7779,7 @@ export const paintings: Painting[] = [
     colors: pasC.colors,
     motifs: { brook: [86, 76, 16], cottage: [134, 48, 16], birds: [52, 22, 22] },
     render: renderPastoralC,
+    look: { light: { at: [30, -20], color: "#fff4d8", strength: 0.6 }, subject: { colors: [pasC.c.wall, pasC.c.roof] } },
   },
   {
     id: "waltz",
@@ -7713,6 +7787,7 @@ export const paintings: Painting[] = [
     colors: walC.colors,
     motifs: { dancers: [84, 58, 22], chandelier: [80, 16, 17] },
     render: renderWaltzC,
+    look: { light: { at: [80, 16], color: "#ffe0a0", strength: 1.1 }, subject: { colors: [walC.c.gown, walC.c.gownD] } },
   },
   {
     id: "ballade",
@@ -7720,6 +7795,7 @@ export const paintings: Painting[] = [
     colors: balC.colors,
     motifs: { tower: [137, 40, 18], storm: [32, 28, 22], sea: [50, 82, 20] },
     render: renderBalladeC,
+    look: { light: { at: [133, 40], color: "#ffc060" }, water: { y: 66, ripple: [50, 82], path: true }, subject: { colors: [balC.c.tower, balC.c.towerL] } },
   },
   {
     id: "wedding-march",
@@ -7727,6 +7803,7 @@ export const paintings: Painting[] = [
     colors: wedC.colors,
     motifs: { couple: [80, 66, 16], trumpets: [80, 56, 40], fairies: [40, 28, 20] },
     render: renderWeddingC,
+    look: { light: { at: [80, 14], r: 7, color: "#eef0dc" }, subject: { colors: [wedC.c.gown, wedC.c.gownS] }, stars: 30 },
   },
   {
     id: "italian",
@@ -7734,6 +7811,7 @@ export const paintings: Painting[] = [
     colors: itaC.colors,
     motifs: { vesuvius: [100, 32, 22], bay: [60, 64, 18], town: [50, 88, 18] },
     render: renderItalianC,
+    look: { light: { at: [28, 16], r: 8, color: "#fff4c8", strength: 0.7 }, water: { y: 48, ripple: [60, 64], path: true }, subject: { colors: [itaC.c.wall, itaC.c.wallL] } },
   },
   {
     id: "schubert-sonata",
@@ -7741,6 +7819,7 @@ export const paintings: Painting[] = [
     colors: schC.colors,
     motifs: { wanderer: [112, 80, 14], tree: [30, 44, 26], sunset: [118, 58, 16] },
     render: renderSchubertC,
+    look: { light: { at: [118, 64], color: "#ffb070" }, subject: { colors: [schC.c.coat, schC.c.hat] } },
   },
   {
     id: "intermezzo",
@@ -7748,6 +7827,7 @@ export const paintings: Painting[] = [
     colors: intC.colors,
     motifs: { mountains: [80, 28, 26], letter: [60, 88, 18], rose: [124, 82, 10] },
     render: renderIntermezzoC,
+    look: { light: { at: [150, 10], color: "#ffc8a0", strength: 0.8 }, subject: { colors: [intC.c.paper, intC.c.rose] } },
   },
   {
     id: "foreign-lands",
@@ -7755,6 +7835,7 @@ export const paintings: Painting[] = [
     colors: forC.colors,
     motifs: { globe: [123, 35, 25], book: [30, 80, 18], ship: [74, 80, 14] },
     render: renderForeignLandsC,
+    look: { light: { at: [0, -10], color: "#fff0d0", strength: 0.8 }, subject: { colors: [forC.c.brass, forC.c.ocean, forC.c.oceanL] } },
   },
   {
     id: "roman-carnival",
@@ -7762,6 +7843,7 @@ export const paintings: Painting[] = [
     colors: romC.colors,
     motifs: { dancers: [80, 62, 22], lanterns: [80, 28, 22], fireworks: [80, 10, 14] },
     render: renderRomanC,
+    look: { light: { at: [80, 10], color: "#fff0c0", strength: 0.9 }, subject: { colors: [romC.c.skirt, romC.c.skirtL] } },
   },
   {
     id: "carmen",
@@ -7769,6 +7851,7 @@ export const paintings: Painting[] = [
     colors: carC.colors,
     motifs: { toreador: [60, 72, 18], rose: [122, 90, 12], bullring: [80, 46, 20] },
     render: renderCarmenC,
+    look: { light: { at: [150, -20], color: "#fff4c8", strength: 0.6 }, subject: { colors: [carC.c.red, carC.c.redD] } },
   },
   {
     id: "grieg-concerto",
@@ -7776,6 +7859,7 @@ export const paintings: Painting[] = [
     colors: griegConcertoC.colors,
     motifs: { timpani: [34, 82, 14], piano: [104, 72, 22], fjord: [80, 50, 20] },
     render: renderGriegConcertoC,
+    look: { light: { at: [40, -20], color: "#f4f8ff", strength: 0.6 }, subject: { colors: [griegConcertoC.c.piano, griegConcertoC.c.pianoL] } },
   },
   {
     id: "overture-1812",
@@ -7783,6 +7867,7 @@ export const paintings: Painting[] = [
     colors: overture1812C.colors,
     motifs: { cathedral: [101, 50, 26], cannon: [30, 80, 18], bells: [140, 42, 10], fireworks: [74, 12, 16] },
     render: renderOverture1812C,
+    look: { light: { at: [74, 12], color: "#ffd070", strength: 0.9 }, subject: { colors: [overture1812C.c.gold, overture1812C.c.goldD] }, stars: 30 },
   },
   {
     id: "romeo-juliet",
@@ -7790,6 +7875,7 @@ export const paintings: Painting[] = [
     colors: romeoJulietC.colors,
     motifs: { balcony: [122, 44, 16], romeo: [64, 72, 16], swords: [26, 32, 16] },
     render: renderRomeoJulietC,
+    look: { light: { at: [70, 16], r: 7, color: "#eef0dc" }, subject: { colors: [romeoJulietC.c.dress, romeoJulietC.c.cloak, romeoJulietC.c.cloakL] }, stars: 36 },
   },
   {
     id: "blue-danube",
@@ -7797,6 +7883,7 @@ export const paintings: Painting[] = [
     colors: blueDanubeC.colors,
     motifs: { river: [70, 66, 20], dancers: [122, 76, 18], fan: [34, 88, 14] },
     render: renderBlueDanubeC,
+    look: { light: { at: [124, 30], color: "#fff4d8", strength: 0.7 }, subject: { colors: [blueDanubeC.c.gown, blueDanubeC.c.gownL] } },
   },
   {
     id: "hebrides",
@@ -7804,6 +7891,7 @@ export const paintings: Painting[] = [
     colors: hebridesC.colors,
     motifs: { cave: [56, 48, 20], waves: [100, 84, 18], boat: [130, 58, 12] },
     render: renderHebridesC,
+    look: { light: { at: [100, -20], color: "#eef2f4", strength: 0.6 }, water: { y: 62, ripple: [100, 84] }, subject: { colors: [hebridesC.c.boat, hebridesC.c.sail], above: 64 } },
   },
   {
     id: "orpheus",
@@ -7811,6 +7899,7 @@ export const paintings: Painting[] = [
     colors: orpheusC.colors,
     motifs: { dancers: [80, 62, 24], olympus: [80, 18, 16], violin: [24, 76, 12] },
     render: renderOrpheusC,
+    look: { light: { at: [80, 80], color: "#ff9a40", strength: 1.1 }, subject: { colors: [orpheusC.c.skirt, orpheusC.c.frill] } },
   },
   {
     id: "anvil-chorus",
@@ -7818,6 +7907,7 @@ export const paintings: Painting[] = [
     colors: anvilC.colors,
     motifs: { anvils: [106, 74, 26], dawn: [118, 40, 14], camp: [30, 74, 18] },
     render: renderAnvilChorusC,
+    look: { light: { at: [118, 44], color: "#ffd8a0", strength: 0.9 }, subject: { colors: [anvilC.c.red, anvilC.c.shirt] } },
   },
   {
     id: "libiamo",
@@ -7825,6 +7915,7 @@ export const paintings: Painting[] = [
     colors: libC.colors,
     motifs: { glasses: [79, 38, 12], chandelier: [80, 13, 14], violetta: [58, 58, 16], camellia: [132, 82, 9] },
     render: renderLibiamoC,
+    look: { light: { at: [80, 13], color: "#ffe8b0" }, subject: { colors: [libC.c.gown, libC.c.gownS, libC.c.glass] } },
   },
   {
     id: "bridal-chorus",
@@ -7832,6 +7923,7 @@ export const paintings: Painting[] = [
     colors: briC.colors,
     motifs: { bride: [72, 62, 16], chamber: [130, 52, 20], swan: [101, 62, 8], torches: [32, 60, 16] },
     render: renderBridalChorusC,
+    look: { light: { at: [130, 50], color: "#ffd090", strength: 1.1 }, subject: { colors: [briC.c.white, briC.c.whiteS, briC.c.veil, briC.c.armour] } },
   },
   {
     id: "bumblebee",
@@ -7839,6 +7931,7 @@ export const paintings: Painting[] = [
     colors: bumC.colors,
     motifs: { bee: [80, 40, 16], swan: [34, 78, 12], ship: [130, 60, 18], city: [28, 42, 16] },
     render: renderBumblebeeC,
+    look: { light: { at: [140, -20], color: "#fff8e0", strength: 0.6 }, water: { y: 56, ripple: [34, 80] }, subject: { colors: [bumC.c.white, bumC.c.wing, bumC.c.beak], above: 85 } },
   },
   {
     id: "surprise",
@@ -7846,6 +7939,7 @@ export const paintings: Painting[] = [
     colors: surC.colors,
     motifs: { drum: [112, 66, 20], listener: [38, 60, 16], tune: [79, 37, 10] },
     render: renderSurpriseC,
+    look: { light: { at: [106, 4], color: "#ffe8b0", strength: 0.8 }, subject: { colors: [surC.c.copper, surC.c.copperL] } },
   },
   {
     id: "figaro",
@@ -7853,6 +7947,7 @@ export const paintings: Painting[] = [
     colors: figC.colors,
     motifs: { figaro: [60, 70, 16], bonnet: [112, 34, 9], mirror: [137, 40, 16], window: [34, 34, 16] },
     render: renderFigaroC,
+    look: { light: { at: [40, 20], r: 4, color: "#fff4c8", strength: 0.8 }, subject: { colors: [figC.c.dress, figC.c.bonnet] } },
   },
   {
     id: "valse-brillante",
@@ -7860,6 +7955,7 @@ export const paintings: Painting[] = [
     colors: valseBrillanteC.colors,
     motifs: { sylphs: [70, 70, 22], moon: [104, 20, 14], stage: [90, 92, 14] },
     render: renderValseBrillanteC,
+    look: { light: { at: [104, 20], r: 8, color: "#e4e8ff" }, subject: { colors: [valseBrillanteC.c.white, valseBrillanteC.c.whiteS] } },
   },
   {
     id: "ocean-etude",
@@ -7867,6 +7963,7 @@ export const paintings: Painting[] = [
     colors: oceanEtudeC.colors,
     motifs: { waves: [36, 70, 26], lighthouse: [134, 34, 16], light: [104, 12, 14] },
     render: renderOceanEtudeC,
+    look: { light: { at: [104, 8], r: 6, color: "#fff4d0", strength: 0.9 }, water: { y: 48, ripple: [80, 70], path: true }, subject: { colors: [oceanEtudeC.c.tower, oceanEtudeC.c.band], above: 60 } },
   },
   {
     id: "winter",
@@ -7874,6 +7971,7 @@ export const paintings: Painting[] = [
     colors: winterC.colors,
     motifs: { fire: [30, 64, 16], window: [126, 36, 22], chair: [72, 66, 16] },
     render: renderWinterC,
+    look: { light: { at: [30, 64], color: "#ff9a40", strength: 1.2 }, subject: { colors: [winterC.c.chair, winterC.c.chairL, winterC.c.skin, winterC.c.shawl] } },
   },
   {
     id: "hungarian-dance",
@@ -7881,6 +7979,7 @@ export const paintings: Painting[] = [
     colors: hungarianDanceC.colors,
     motifs: { violinist: [32, 70, 14], dancers: [94, 70, 20], lanterns: [80, 22, 18] },
     render: renderHungarianDanceC,
+    look: { light: { at: [80, 22], color: "#ffd060" }, subject: { colors: [hungarianDanceC.c.red, hungarianDanceC.c.redD] } },
   },
   {
     id: "academic-festival",
@@ -7888,6 +7987,7 @@ export const paintings: Painting[] = [
     colors: academicFestivalC.colors,
     motifs: { students: [70, 84, 24], diploma: [137, 36, 16], hall: [40, 34, 22] },
     render: renderAcademicFestivalC,
+    look: { light: { at: [40, 0], color: "#fff6e4", strength: 0.7 }, subject: { colors: [academicFestivalC.c.cap1, academicFestivalC.c.cap2, academicFestivalC.c.cap3] } },
   },
   {
     id: "italian-concerto",
@@ -7895,6 +7995,7 @@ export const paintings: Painting[] = [
     colors: italianConcertoC.colors,
     motifs: { orchestra: [44, 50, 22], soloist: [122, 60, 12], keyboards: [80, 92, 14] },
     render: renderItalianConcertoC,
+    look: { light: { at: [140, -20], color: "#fff0c8", strength: 0.7 }, subject: { colors: [italianConcertoC.c.coat2] } },
   },
   {
     id: "partita-preludio",
@@ -7902,6 +8003,7 @@ export const paintings: Painting[] = [
     colors: partitaC.colors,
     motifs: { guitar: [42, 70, 18], violin: [54, 28, 14], manuscript: [113, 34, 18] },
     render: renderPartitaC,
+    look: { light: { at: [26, 20], color: "#fff0d0", strength: 0.9 }, subject: { colors: [partitaC.c.wood, partitaC.c.woodL, partitaC.c.woodD] } },
   },
   {
     id: "schumann-concerto",
@@ -7909,6 +8011,7 @@ export const paintings: Painting[] = [
     colors: schConC.colors,
     motifs: { piano: [56, 56, 22], oboe: [116, 54, 16], hall: [80, 14, 16] },
     render: renderSchumannConcertoC,
+    look: { light: { at: [80, 14], color: "#ffe8b0" }, subject: { colors: [schConC.c.dress, schConC.c.dressL] } },
   },
   {
     id: "rondo-capriccioso",
@@ -7916,6 +8019,7 @@ export const paintings: Painting[] = [
     colors: rondoC.colors,
     motifs: { violinist: [102, 54, 18], conductor: [44, 52, 16], violin: [98, 46, 10] },
     render: renderRondoC,
+    look: { light: { at: [80, -10], color: "#fff0c0" }, subject: { colors: [rondoC.c.violin, rondoC.c.white] } },
   },
   {
     id: "freischutz",
@@ -7923,6 +8027,7 @@ export const paintings: Painting[] = [
     colors: freiC.colors,
     motifs: { bullets: [80, 66, 18], huntsman: [36, 68, 16], forest: [20, 30, 18], moon: [126, 18, 12] },
     render: renderFreischutzC,
+    look: { light: { at: [80, 74], color: "#ff9040", strength: 1.2 }, subject: { colors: [freiC.c.coat, freiC.c.skin] }, stars: 40 },
   },
   {
     id: "asturias",
@@ -7930,6 +8035,7 @@ export const paintings: Painting[] = [
     colors: astC.colors,
     motifs: { guitar: [44, 68, 16], dancer: [116, 62, 22], arch: [80, 44, 22] },
     render: renderAsturiasC,
+    look: { light: { at: [80, 26], color: "#ffd870", strength: 1.1 }, subject: { colors: [astC.c.red, astC.c.redL] } },
   },
   {
     id: "carnival-overture",
@@ -7937,6 +8043,7 @@ export const paintings: Painting[] = [
     colors: carnC.colors,
     motifs: { wanderer: [20, 68, 14], dancers: [104, 82, 22], city: [76, 30, 22] },
     render: renderCarnivalOvertureC,
+    look: { light: { at: [140, 12], r: 5, color: "#f4ecd0", strength: 0.9 }, subject: { colors: [carnC.c.cloak] }, stars: 30 },
   },
   {
     id: "egmont",
@@ -7944,6 +8051,7 @@ export const paintings: Painting[] = [
     colors: egmontC.colors,
     motifs: { egmont: [40, 68, 18], banner: [64, 28, 16], town: [120, 60, 24] },
     render: renderEgmontC,
+    look: { light: { at: [130, 50], color: "#ffb880", strength: 0.9 }, subject: { colors: [egmontC.c.steel, egmontC.c.ruff] } },
   },
   {
     id: "bald-mountain",
@@ -7951,6 +8059,7 @@ export const paintings: Painting[] = [
     colors: baldMountainC.colors,
     motifs: { chernobog: [66, 24, 22], witches: [26, 40, 14], church: [130, 74, 14] },
     render: renderBaldMountainC,
+    look: { light: { at: [66, 42], color: "#ff7a30", strength: 1.1 }, subject: { colors: [baldMountainC.c.church, baldMountainC.c.churchS, baldMountainC.c.dome] }, stars: 30 },
   },
   {
     id: "william-tell",
@@ -7958,6 +8067,7 @@ export const paintings: Painting[] = [
     colors: williamTellC.colors,
     motifs: { mountains: [100, 36, 22], storm: [32, 12, 18], cows: [86, 76, 18], tell: [34, 86, 16] },
     render: renderWilliamTellC,
+    look: { light: { at: [140, -20], color: "#fff8e8", strength: 0.6 }, subject: { colors: [williamTellC.c.apple] } },
   },
   {
     id: "hungarian-rhapsody",
@@ -7965,6 +8075,7 @@ export const paintings: Painting[] = [
     colors: hungarianRhapsodyC.colors,
     motifs: { cimbalom: [33, 62, 18], fiddler: [72, 64, 16], dancers: [128, 70, 18] },
     render: renderHungarianRhapsodyC,
+    look: { light: { at: [80, 13], color: "#f8d27a", strength: 1.1 }, subject: { colors: [hungarianRhapsodyC.c.shirt, hungarianRhapsodyC.c.red] } },
   },
   {
     id: "te-deum",
@@ -7972,6 +8083,7 @@ export const paintings: Painting[] = [
     colors: teDeumC.colors,
     motifs: { church: [80, 46, 26], trumpets: [26, 72, 18], timpani: [132, 76, 14] },
     render: renderTeDeumC,
+    look: { light: { at: [20, -20], color: "#fff6e4", strength: 0.7 }, subject: { colors: [teDeumC.c.gold, teDeumC.c.goldD] } },
   },
   {
     id: "sarka",
@@ -7979,6 +8091,7 @@ export const paintings: Painting[] = [
     colors: sarkaC.colors,
     motifs: { sarka: [52, 68, 16], ctirad: [90, 62, 20], maidens: [144, 34, 16] },
     render: renderSarkaC,
+    look: { light: { at: [112, 52], color: "#f0c070", strength: 0.9 }, subject: { colors: [sarkaC.c.hair, sarkaC.c.dress, sarkaC.c.steel] } },
   },
   {
     id: "fur-elise",
@@ -7986,6 +8099,7 @@ export const paintings: Painting[] = [
     colors: furEliseC.colors,
     motifs: { piano: [38, 62, 24], leaf: [38, 43, 12], elise: [130, 32, 16] },
     render: renderFurEliseC,
+    look: { light: { at: [61.5, 43], color: "#ffd070", strength: 1.1 }, subject: { colors: [furEliseC.c.paper, furEliseC.c.ivory] } },
   },
   {
     id: "toccata",
@@ -7993,6 +8107,7 @@ export const paintings: Painting[] = [
     colors: toccataC.colors,
     motifs: { pipes: [60, 44, 30], manuscript: [128, 62, 18] },
     render: renderToccataC,
+    look: { light: { at: [152, 65], color: "#ffd070", strength: 1.2 }, subject: { colors: [toccataC.c.pipe, toccataC.c.pipeL] } },
   },
   {
     id: "pachelbel-canon",
@@ -8000,6 +8115,7 @@ export const paintings: Painting[] = [
     colors: canonC.colors,
     motifs: { violins: [80, 56, 26], bass: [26, 66, 18], score: [137, 29, 13], ring: [132, 78, 9] },
     render: renderCanonC,
+    look: { light: { at: [26, 20], color: "#e8f0ff", strength: 0.9 }, subject: { colors: [canonC.c.vio, canonC.c.vioL, canonC.c.gold] } },
   },
   {
     id: "hallelujah",
@@ -8007,6 +8123,7 @@ export const paintings: Painting[] = [
     colors: hallelujahC.colors,
     motifs: { choir: [80, 68, 32], trumpets: [80, 16, 24], throne: [21, 56, 18], score: [139, 80, 14] },
     render: renderHallelujahC,
+    look: { light: { at: [80, -10], color: "#f4d878" }, subject: { colors: [hallelujahC.c.gold, hallelujahC.c.goldL] } },
   },
   {
     id: "water-music",
@@ -8014,6 +8131,7 @@ export const paintings: Painting[] = [
     colors: waterMusicC.colors,
     motifs: { barge: [80, 66, 44], horn: [126, 56, 10], crown: [48, 42, 10] },
     render: renderWaterMusicC,
+    look: { light: { at: [140, 46], color: "#ffb880", strength: 0.9 }, water: { y: 56, ripple: [80, 72], path: true }, subject: { colors: [waterMusicC.c.canopy, waterMusicC.c.canopyL, waterMusicC.c.gold, waterMusicC.c.hull, waterMusicC.c.hullL], above: 78 } },
   },
   {
     id: "ode-to-joy",
@@ -8021,6 +8139,7 @@ export const paintings: Painting[] = [
     colors: odeC.colors,
     motifs: { composer: [80, 52, 24], choir: [80, 22, 26], score: [103, 67, 9], stars: [140, 30, 14] },
     render: renderOdeC,
+    look: { light: { at: [80, -10], color: "#ffe8b0", strength: 0.9 }, subject: { colors: [odeC.c.hair] } },
   },
   {
     id: "sugar-plum",
@@ -8028,6 +8147,7 @@ export const paintings: Painting[] = [
     colors: sugarPlumC.colors,
     motifs: { celesta: [24, 66, 20], fountain: [104, 62, 18], fairy: [70, 36, 16] },
     render: renderSugarPlumC,
+    look: { light: { at: [70, 20], color: "#ffd8f0", strength: 0.9 }, subject: { colors: [sugarPlumC.c.tutu, sugarPlumC.c.pink] }, stars: 40 },
   },
   {
     id: "swan-lake",
@@ -8048,6 +8168,7 @@ export const paintings: Painting[] = [
     colors: slavonicC.colors,
     motifs: { fiddle: [38, 56, 14], dancers: [82, 66, 24], village: [126, 40, 22] },
     render: renderSlavonicC,
+    look: { light: { at: [60, 30], r: 9, color: "#ffe0a0", strength: 0.8 }, subject: { colors: [slavonicC.c.red, slavonicC.c.blue, slavonicC.c.white] } },
   },
   {
     id: "nimrod",
@@ -8055,6 +8176,7 @@ export const paintings: Painting[] = [
     colors: nimrodC.colors,
     motifs: { hunter: [106, 24, 16], desk: [34, 60, 22], poppies: [128, 78, 18] },
     render: renderNimrodC,
+    look: { light: { at: [60, 30], r: 8, color: "#f8e098", strength: 0.8 }, subject: { colors: [nimrodC.c.hunter] } },
   },
   {
     id: "scheherazade",
@@ -8062,6 +8184,7 @@ export const paintings: Painting[] = [
     colors: scheherazadeC.colors,
     motifs: { prince: [46, 62, 22], sultan: [142, 62, 18], violin: [92, 82, 14] },
     render: renderScheherazadeC,
+    look: { light: { at: [18, 18], color: "#f2e4a8" }, subject: { colors: [scheherazadeC.c.prince, scheherazadeC.c.princess, scheherazadeC.c.veil] }, stars: 40 },
   },
   {
     id: "ave-maria",
@@ -8069,6 +8192,7 @@ export const paintings: Painting[] = [
     colors: aveC.colors,
     motifs: { ellen: [28, 56, 14], cave: [28, 56, 22], castle: [136, 40, 18] },
     render: renderAveC,
+    look: { light: { at: [104, 16], r: 6, color: "#e8e8f0" }, water: { y: 52, ripple: [80, 70], path: true }, subject: { colors: [aveC.c.robe, aveC.c.robeS] }, stars: 36 },
   },
   {
     id: "hungarian-dance-5",
@@ -8076,6 +8200,7 @@ export const paintings: Painting[] = [
     colors: hdFiveC.colors,
     motifs: { fiddler: [28, 54, 18], dancers: [86, 62, 22], roll: [136, 52, 14] },
     render: renderHdFiveC,
+    look: { light: { at: [62, 18], color: "#f8d070", strength: 1.1 }, subject: { colors: [hdFiveC.c.red, hdFiveC.c.redL] } },
   },
   {
     id: "lullaby",
@@ -8083,6 +8208,7 @@ export const paintings: Painting[] = [
     colors: lullC.colors,
     motifs: { cradle: [50, 72, 18], roses: [90, 44, 10], piano: [130, 56, 22], window: [32, 26, 20] },
     render: renderLullC,
+    look: { light: { at: [42, 18], r: 5, color: "#e4e8ff" }, subject: { colors: [lullC.c.quilt, lullC.c.quiltL, lullC.c.sheet] } },
   },
   {
     id: "pavane",
@@ -8090,6 +8216,7 @@ export const paintings: Painting[] = [
     colors: pavC.colors,
     motifs: { infanta: [80, 56, 24], hall: [80, 84, 22], horn: [140, 66, 14] },
     render: renderPavaneC,
+    look: { light: { at: [25.5, 74], color: "#ffd070" }, subject: { colors: [pavC.c.gown, pavC.c.gownL, pavC.c.lace] } },
   },
   {
     id: "jupiter",
@@ -8097,6 +8224,7 @@ export const paintings: Painting[] = [
     colors: jupC.colors,
     motifs: { jupiter: [112, 30, 26], dancers: [52, 84, 22], church: [136, 62, 14] },
     render: renderJupiterC,
+    look: { light: { at: [112, 30], r: 26, color: "#f4e4c0", strength: 0.8 }, subject: { colors: [jupC.c.dance, jupC.c.danceB, jupC.c.danceC] }, stars: 60 },
   },
   {
     id: "fantaisie-impromptu",
@@ -8104,6 +8232,7 @@ export const paintings: Painting[] = [
     colors: fantaisieC.colors,
     motifs: { score: [23, 40, 14], notes: [70, 58, 18], rainbow: [120, 38, 22], keys: [64, 80, 20] },
     render: renderFantaisieC,
+    look: { light: { at: [118, 30], color: "#fff0d8", strength: 0.9 }, subject: { colors: [fantaisieC.c.note, fantaisieC.c.ivory] } },
   },
   {
     id: "raindrop",
@@ -8111,6 +8240,7 @@ export const paintings: Painting[] = [
     colors: raindropC.colors,
     motifs: { rain: [122, 38, 22], piano: [36, 50, 22], note: [36, 34, 10], cell: [84, 70, 14] },
     render: renderRaindropC,
+    look: { light: { at: [85, 62], color: "#f8d878" }, subject: { colors: [raindropC.c.paper, raindropC.c.ivory] } },
   },
   {
     id: "liebestraum",
@@ -8118,6 +8248,7 @@ export const paintings: Painting[] = [
     colors: liebestraumC.colors,
     motifs: { moon: [40, 26, 14], book: [112, 56, 14], piano: [112, 72, 22], rose: [136, 18, 8] },
     render: renderLiebestraumC,
+    look: { light: { at: [40, 26], r: 11, color: "#f4ecc8" }, subject: { colors: [liebestraumC.c.rose, liebestraumC.c.roseL, liebestraumC.c.paper] } },
   },
   {
     id: "moscow-bells",
@@ -8125,6 +8256,7 @@ export const paintings: Painting[] = [
     colors: moscowC.colors,
     motifs: { tower: [48, 34, 22], bell: [124, 40, 20], coins: [26, 88, 12] },
     render: renderMoscowC,
+    look: { light: { at: [150, 60], color: "#ffb080", strength: 0.9 }, subject: { colors: [moscowC.c.bell, moscowC.c.bellL, moscowC.c.gold] } },
   },
   {
     id: "arabesque",
@@ -8132,5 +8264,6 @@ export const paintings: Painting[] = [
     colors: arabesqueC.colors,
     motifs: { vine: [30, 40, 22], piano: [80, 78, 24], window: [104, 40, 20] },
     render: renderArabesqueC,
+    look: { light: { at: [104, 40], color: "#fff8e8", strength: 0.8 }, subject: { colors: [arabesqueC.c.vine, arabesqueC.c.vineL, arabesqueC.c.bud] } },
   },
 ];

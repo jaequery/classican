@@ -24,7 +24,7 @@ ctx.fillStyle = "#111";
 ctx.fillRect(0, 0, sheet.width, sheet.height);
 ctx.font = "13px sans-serif";
 
-const report: { id: string; mean: number; spread: number }[] = [];
+const report: { id: string; mean: number; spread: number; lit: boolean }[] = [];
 paintings.forEach((p, i) => {
   const subject = new Uint8Array(p.colors.length);
   for (const c of p.look?.subject?.colors ?? []) subject[c] = 128;
@@ -53,6 +53,6 @@ paintings.forEach((p, i) => {
   }
   const n = px.length / 4;
   const mean = sum / n;
-  report.push({ id: p.id, mean, spread: Math.sqrt(Math.max(0, sq / n - mean * mean)) });
+  report.push({ id: p.id, mean, spread: Math.sqrt(Math.max(0, sq / n - mean * mean)), lit: Boolean(p.look?.light || p.look?.none) });
 });
 (window as unknown as { report: unknown }).report = report;

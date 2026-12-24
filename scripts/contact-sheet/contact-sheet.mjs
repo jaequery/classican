@@ -1,5 +1,6 @@
 // A contact sheet of every painting (the Moldau's scenes included) through the painted
-// renderer, and a check that none of them comes out broken: black, blown out or flat.
+// renderer, and a check that none of them comes out broken: black, blown out or flat, or
+// without a light of its own (`look.light`, or a `look.none` note saying why not).
 //
 //   TOOLS_DIR=/path/with/node_modules/{playwright,esbuild} node scripts/contact-sheet/contact-sheet.mjs [out.jpg]
 //
@@ -26,7 +27,7 @@ if (!report) throw new Error(errors.join("\n") || "the sheet did not draw");
 await page.locator("canvas").screenshot({ path: out, type: "jpeg", quality: 82 });
 await browser.close();
 
-const broken = report.filter((r) => r.mean < 0.04 || r.mean > 0.92 || r.spread < 0.02);
-for (const r of report) console.log(`${r.id.padEnd(24)} mean ${r.mean.toFixed(2)}  spread ${r.spread.toFixed(2)}${broken.includes(r) ? "  BROKEN" : ""}`);
+const broken = report.filter((r) => r.mean < 0.04 || r.mean > 0.92 || r.spread < 0.02 || !r.lit);
+for (const r of report) console.log(`${r.id.padEnd(24)} mean ${r.mean.toFixed(2)}  spread ${r.spread.toFixed(2)}${r.lit ? "" : "  UNLIT"}${broken.includes(r) ? "  BROKEN" : ""}`);
 console.log(`${report.length} paintings, ${broken.length} broken; sheet at ${out}`);
 process.exit(broken.length ? 1 : 0);

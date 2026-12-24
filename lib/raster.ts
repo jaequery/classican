@@ -107,6 +107,9 @@ export class Raster {
 }
 
 export function ellipse(cx: number, cy: number, rx: number, ry: number, from = 0, to = Math.PI * 2, n = 28): Pt[] {
+  // At least one vertex every ~2/3 art pixel of rim, so a small disc drawn with a few points
+  // stays round when the painted renderer draws it at 5×; the pixel painting barely changes.
+  n = Math.max(n, Math.min(96, Math.ceil(Math.max(rx, ry) * Math.abs(to - from) * 1.5)));
   const pts: Pt[] = [];
   const full = Math.abs(to - from - Math.PI * 2) < 1e-6;
   const steps = full ? n : n + 1;
@@ -231,12 +234,13 @@ export class PaintRaster extends Raster {
   /** One art pixel, as a small round dab. */
   dot(x: number, y: number, c: number) {
     const k = this.k;
-    const cx = (Math.round(x) + 0.5) * k;
-    const cy = (Math.round(y) + 0.5) * k;
+    // Not rounded to the art grid, so a dab that moves glides instead of hopping.
+    const cx = (x + 0.5) * k;
+    const cy = (y + 0.5) * k;
     const r = k * 0.62;
     const pts: Pt[] = [];
-    for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * Math.PI * 2;
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
       pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
     }
     this.id = (this.id + 1) & 255;
@@ -247,10 +251,11 @@ export class PaintRaster extends Raster {
   line(x0: number, y0: number, x1: number, y1: number, c: number) {
     const k = this.k;
     const w = k * 0.42;
-    let ax = (Math.round(x0) + 0.5) * k;
-    let ay = (Math.round(y0) + 0.5) * k;
-    let bx = (Math.round(x1) + 0.5) * k;
-    let by = (Math.round(y1) + 0.5) * k;
+    // Ends stay where they are asked to be: a moving line, or a curve built of short ones, stays smooth.
+    let ax = (x0 + 0.5) * k;
+    let ay = (y0 + 0.5) * k;
+    let bx = (x1 + 0.5) * k;
+    let by = (y1 + 0.5) * k;
     const d = Math.hypot(bx - ax, by - ay) || 1;
     const ux = (bx - ax) / d;
     const uy = (by - ay) / d;
