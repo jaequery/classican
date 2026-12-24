@@ -2,7 +2,9 @@
 type: code
 title: Paintings
 description: How each piece's picture is drawn in code, and what its look says about light
-resource: lib/paintings.ts, lib/raster.ts
+resource:
+  - lib/paintings.ts
+  - lib/raster.ts
 ---
 Each entry in `paintings` (in `lib/paintings.ts`) has an `id`, `alt`, a palette
 (`colors`, built by `palette`), `motifs` (spots a fact can point at), a `render`

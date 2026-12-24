@@ -2,7 +2,13 @@
 type: code
 title: Painted renderer
 description: WebGL brushwork and light that follow the music, with a pixel fallback
-resource: lib/painter.ts, components/Scene.tsx, lib/envelope.ts, scripts/envelopes.mjs, scripts/contact-sheet/contact-sheet.mjs, scripts/contact-sheet/sheet.ts
+resource:
+  - lib/painter.ts
+  - components/Scene.tsx
+  - lib/envelope.ts
+  - scripts/envelopes.mjs
+  - scripts/contact-sheet/contact-sheet.mjs
+  - scripts/contact-sheet/sheet.ts
 ---
 `Painter` in `lib/painter.ts` runs three passes:
 1. once, a relief map of brush strokes (`RELIEF`);

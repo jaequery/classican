@@ -2,7 +2,10 @@
 type: code
 title: Overview
 description: What classican is and how its parts fit together
-resource: app/page.tsx, components/Studio.tsx, lib/site.ts
+resource:
+  - app/page.tsx
+  - components/Studio.tsx
+  - lib/site.ts
 ---
 classican is a single Next.js page that plays classical recordings one after another
 behind an original painting of each piece. There is no other page and no search.

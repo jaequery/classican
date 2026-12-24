@@ -2,7 +2,16 @@
 type: code
 title: Player and radio host
 description: Playback order, the audio graph, the caption strip and the optional host
-resource: components/Studio.tsx, components/Player.tsx, components/WallLabel.tsx, components/UpdateBar.tsx, lib/shuffle.ts, lib/commentary.ts, lib/hostVoice.ts, app/api/commentary/route.ts, app/api/host-voice/route.ts
+resource:
+  - components/Studio.tsx
+  - components/Player.tsx
+  - components/WallLabel.tsx
+  - components/UpdateBar.tsx
+  - lib/shuffle.ts
+  - lib/commentary.ts
+  - lib/hostVoice.ts
+  - app/api/commentary/route.ts
+  - app/api/host-voice/route.ts
 ---
 `Studio` keeps the current piece and playing state and lays out the screen.
 `Player` is the bottom strip: previous, play/pause, next, like, comments, volume,

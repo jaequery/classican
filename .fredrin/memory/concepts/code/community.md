@@ -2,7 +2,17 @@
 type: code
 title: Community
 description: Accounts, sessions, likes and comments stored in Postgres
-resource: lib/community.ts, lib/auth.ts, lib/db.ts, lib/session.ts, lib/social.ts, components/usePieceSocial.ts, components/Comments.tsx, components/AuthDialog.tsx, app/api, tests/community.test.ts
+resource:
+  - lib/community.ts
+  - lib/auth.ts
+  - lib/db.ts
+  - lib/session.ts
+  - lib/social.ts
+  - components/usePieceSocial.ts
+  - components/Comments.tsx
+  - components/AuthDialog.tsx
+  - app/api
+  - tests/community.test.ts
 ---
 Every rule about who may do what lives in `lib/community.ts`; it is the only module
 that runs queries, through the `Db` from `lib/db.ts`.
