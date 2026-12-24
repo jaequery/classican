@@ -84,15 +84,24 @@ uniform vec2 texel;
 void main() {
   vec2 uv = vec2(v.x, 1. - v.y); // framebuffer rows run bottom-up
   vec4 c = texture2D(src, uv);
+  // Alpha holds the fill in its low 7 bits and the subject flag in its top bit. Blend by
+  // fill alone, so a fill dithered between a subject colour and another still turns into
+  // one paint, and call the blended pixel subject where most of its cell is.
+  float id = mod(floor(c.a * 255. + .5), 128.);
   vec3 sum = vec3(0.);
   float k = 0.;
+  float subj = 0.;
   for (int y = 0; y < 4; y++) {
     for (int x = 0; x < 4; x++) {
       vec4 s = texture2D(src, uv + (vec2(float(x), float(y)) - 2.) * texel);
-      if (abs(s.a - c.a) < .002) { sum += s.rgb; k += 1.; }
+      if (abs(mod(floor(s.a * 255. + .5), 128.) - id) < .5) {
+        sum += s.rgb;
+        k += 1.;
+        subj += step(.5, s.a);
+      }
     }
   }
-  gl_FragColor = vec4(sum / max(k, 1.), c.a >= .5 ? 1. : 0.);
+  gl_FragColor = vec4(sum / max(k, 1.), subj * 2. >= max(k, 1.) ? 1. : 0.);
 }`;
 
 const LIGHT = `${HEAD}

@@ -220,13 +220,16 @@ picture: it becomes the background's accessible name. Add it to the `paintings` 
 The page draws the same calls at five times that resolution (`PaintRaster`), so a painting never
 touches the buffer itself. The renderer then turns each fill's dither into smooth paint, adds brush
 relief, light and a vignette. Without a `look` a painting gets a soft light from above that swells
-with the music. A `look` says where the light is (`light.at`, and `light.r` if its moon or lamp is
-in the picture, for a halo and rays), where water begins (`water.y`, with `ripple` for where note
+with the music. Every painting has a `look`. It says where the light is (`light.at`, and `light.r`
+only if its moon or lamp is drawn as a whole, unhidden disc, for a halo and rays; a crescent or a
+sun half below the horizon gets no `r`), where water begins (`water.y`, with `ripple` for where note
 onsets ripple from and `path` for a glittering path under the light), which palette colours make the
 `subject` (it keeps still on the water and gets a rim of light), and the line above which `stars`
-twinkle. Swan Lake's is the worked example. To check every painting, render a contact sheet:
+twinkle. A picture with no scene to light says why in `none` instead. Swan Lake's is the worked
+example. Shapes have to hold up at 5×: move things by fractions of a pixel (no `Math.round` on a
+`wave`), and let `ellipse` and `fracture` keep circles round and planes' shared edges closed. To check every painting, render a contact sheet:
 `TOOLS_DIR=<dir with playwright and esbuild> node scripts/contact-sheet/contact-sheet.mjs`
-(it exits 1 if any picture comes out black, blown out or flat).
+(it exits 1 if any picture comes out black, blown out or flat, or has neither `light` nor `none`).
 
 **Frame palette.** The chrome uses four tokens only: `--canvas` #181818, `--surface` #262626,
 `--ink` #FAFAFA and `--muted` #A3A3A3. Colour belongs to the paintings.
