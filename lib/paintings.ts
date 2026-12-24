@@ -129,6 +129,42 @@ export type PaintingId =
   | "moscow-bells"
   | "arabesque";
 
+/**
+ * How the painted renderer lights a picture and makes it follow the music. Every field is
+ * optional: a painting without a `look` gets a soft light from above that swells with the
+ * music, and nothing in it moves but the brushwork.
+ */
+export type Look = {
+  light?: {
+    /** Where the light comes from, in art pixels; it may sit off the canvas. */
+    at: Pt;
+    /** Radius of the source's own disc (a moon, a lamp), if it is in the picture. Its halo and rays start at the edge. */
+    r?: number;
+    /** Light colour, "#rrggbb"; warm white by default. */
+    color?: string;
+    /** 0–1.5: how strongly the light falls on the picture. 1 by default. */
+    strength?: number;
+  };
+  /** Water below a horizon: the low band moves it, onsets ripple it, and a path of light crosses it under the source. */
+  water?: {
+    /** The horizon, in art pixels from the top. */
+    y: number;
+    /** Where onset ripples spread from. Without one, onsets only lift the light. */
+    ripple?: Pt;
+    /** A glittering path under the light, caught by the high band. */
+    path?: boolean;
+  };
+  /** The thing the picture is about: it stays still on the water and catches a rim of light on the side facing the source. */
+  subject?: {
+    /** Palette indices that belong to the subject. */
+    colors: number[];
+    /** Only above this line (art pixels), e.g. so a reflection drawn in the same colours stays water. */
+    above?: number;
+  };
+  /** Stars twinkle with the high band in the dark parts of the picture above this line (art pixels). */
+  stars?: number;
+};
+
 export type Painting = {
   id: PaintingId;
   /** Read out as the background's accessible name. */
@@ -137,6 +173,8 @@ export type Painting = {
   /** Things in the picture a fact can point at, by name. */
   motifs: Record<string, Spot>;
   render: (r: Raster, f: Frame) => void;
+  /** Light, water and subject for the painted renderer. */
+  look?: Look;
 };
 
 // ---------------------------------------------------------------------------
@@ -7997,6 +8035,12 @@ export const paintings: Painting[] = [
     colors: swanLakeC.colors,
     motifs: { moon: [124, 22, 14], swan: [72, 62, 26], lake: [96, 80, 22] },
     render: renderSwanLakeC,
+    look: {
+      light: { at: [124, 22], r: 11, color: "#ffedbe" },
+      water: { y: 58, ripple: [76, 83], path: true },
+      subject: { colors: [swanLakeC.c.swan, swanLakeC.c.swanS, swanLakeC.c.beak, swanLakeC.c.crown], above: 83.5 },
+      stars: 56,
+    },
   },
   {
     id: "slavonic-dance",

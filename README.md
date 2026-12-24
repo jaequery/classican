@@ -3,9 +3,10 @@
 One screen of classical music, almost all of it public domain, for studying and deep work. The only interface is one
 borderless strip along the bottom edge, on a dark gradient that rises out of the painting like film
 subtitles: the piece's title and composer on the left, previous, play/pause and next in the centre,
-and like, comments, volume, details and a "⋯" menu on the right. Behind it is an original pixel
-painting of the piece that is playing: Greek dancers for Satie's Gymnopédie, Verlaine's moonlit park
-for Clair de lune, Bach's two-keyboard harpsichord, and so on. While music plays, a short fact about
+and like, comments, volume, details and a "⋯" menu on the right. Behind it is an original
+painting of the piece that is playing, in brushwork and light that follow the music: Greek dancers for Satie's Gymnopédie, Verlaine's moonlit park
+for Clair de lune, Bach's two-keyboard harpsichord, and so on. The light swells with the music,
+water moves with the low notes, stars and glints catch the high ones, and new notes ripple the lake. While music plays, a short fact about
 the piece's history comes every 40 seconds or so: the painting dims gently around the thing the fact
 is about, and the words sit beside that pool of light for a few seconds before the light returns.
 A piece that tells a story follows it as it plays: when the Moldau reaches the forest hunt, the
@@ -157,6 +158,8 @@ npm test           # account, like and comment rules (lib/community.ts), on an i
 - Playfair Display SemiBold (titles) and Source Serif 4 Medium/SemiBold (everything else) are self-hosted
   from `app/fonts/` (SIL Open Font License, `app/fonts/*-OFL.txt`), falling back to Georgia and serif
 - No remote images, fonts or icons. The paintings are drawn in code and the icons are inline SVG
+- The paintings are lit with WebGL (`lib/painter.ts`); without it, or if the GPU drops the context, they show as plain pixel paintings
+- Nothing listens to the audio itself: each recording's loudness is measured ahead of time into `public/envelopes/`
 
 ## Changing things
 
@@ -169,6 +172,9 @@ npm test           # account, like and comment rules (lib/community.ts), on an i
 | Time from one fact to the next | `lib/site.ts` (`factSeconds`) |
 | What's new in the top bar, and its date | `lib/site.ts` (`update`; leave it out to hide the bar) |
 | Paintings | `lib/paintings.ts` |
+| A painting's light, water and subject | `lib/paintings.ts` (`look` on each painting) |
+| How the paintings are lit | `lib/painter.ts` (shaders), `components/Scene.tsx` (how the light follows the music) |
+| Loudness of each recording, and its duration | `public/envelopes/<piece id>.json`, `lib/durations.ts`, both written by `npm run envelopes` |
 | Palette of the frame | `app/globals.css` (`:root`) |
 | What the radio host is told, and the model | `lib/commentary.ts` (`COMMENTARY_MODEL` overrides the model) |
 | The host's voice and the music's dip | `lib/hostVoice.ts` (`HOST_VOICE_MODEL`, `HOST_VOICE`), `DUCK` in `components/Player.tsx` |
@@ -180,7 +186,18 @@ npm test           # account, like and comment rules (lib/community.ts), on an i
 **Adding a piece.** A piece's likes and comments are kept under an id made from its composer and
 title (`pieceId` in `lib/site.ts`), so renaming a piece leaves them behind. Append an entry to `tracks` with `title`, `composer`, `performer`, the Commons
 file page as `source`, the `ogg` and `mp3` URLs, the id of its `painting`, and its `facts`. Use only
-recordings whose licence allows it.
+recordings whose licence allows it. Then measure the recording, so its painting can follow it:
+
+```bash
+npm run envelopes              # measures every piece that has no envelope yet
+npm run envelopes -- swan      # only pieces whose id contains "swan"
+npm run envelopes -- --all     # every piece again, e.g. after changing a recording
+```
+
+This needs `ffmpeg` and a connection to upload.wikimedia.org. It downloads each Ogg one at a time
+(waiting when Commons asks it to slow down), and writes `public/envelopes/<piece id>.json` (ten
+frames a second of overall level, low band, high band and onset strength, plus the exact duration)
+and `lib/durations.ts`. Commit both. A piece without an envelope still plays, under a calm light.
 
 **Facts.** Each fact is a sentence or two a beginner can enjoy, and only something a source
 confirms. Word legends as stories. Give a fact a `motif` (a name from its painting's `motifs`) and
@@ -200,15 +217,33 @@ fact can point at in `motifs` as `[x, y, radius]` in art pixels. Give it an `alt
 picture: it becomes the background's accessible name. Add it to the `paintings` array with a new
 `PaintingId`.
 
+The page draws the same calls at five times that resolution (`PaintRaster`), so a painting never
+touches the buffer itself. The renderer then turns each fill's dither into smooth paint, adds brush
+relief, light and a vignette. Without a `look` a painting gets a soft light from above that swells
+with the music. A `look` says where the light is (`light.at`, and `light.r` if its moon or lamp is
+in the picture, for a halo and rays), where water begins (`water.y`, with `ripple` for where note
+onsets ripple from and `path` for a glittering path under the light), which palette colours make the
+`subject` (it keeps still on the water and gets a rim of light), and the line above which `stars`
+twinkle. Swan Lake's is the worked example. To check every painting, render a contact sheet:
+`TOOLS_DIR=<dir with playwright and esbuild> node scripts/contact-sheet/contact-sheet.mjs`
+(it exits 1 if any picture comes out black, blown out or flat).
+
 **Frame palette.** The chrome uses four tokens only: `--canvas` #181818, `--surface` #262626,
 `--ink` #FAFAFA and `--muted` #A3A3A3. Colour belongs to the paintings.
 
 ## Motion
 
-While music plays the painting drifts a little faster; paused, it settles, and facts pause too.
+While music plays the painting drifts a little faster and its light follows the recording: level
+drives the glow and rays, the low band the water, the high band glints and stars, onsets the
+ripples. The envelope is read at the audio element's position, so a seek lands on the right light.
+Every reaction is smoothed (rising over no less than 70 ms, falling over about half a second), so
+nothing flashes. Paused, the painting and its light settle, and facts pause too. The painting stops
+drawing while the tab is hidden, and draws at a lower resolution on a device that can't hold 30
+frames a second.
 When the piece changes, its painting dissolves in and its facts start again from the first. On a
 narrow screen the painting pans so the lit motif stays in view above the player. Under
-`prefers-reduced-motion` nothing moves: paintings change with an instant swap, the light and the
+`prefers-reduced-motion` the painting keeps its brushwork and light but nothing moves: no pulsing,
+ripples or drift; paintings change with an instant swap, the light and the
 words appear without fading, and hover changes are immediate.
 
 ## Audio sources

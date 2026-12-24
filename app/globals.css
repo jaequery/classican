@@ -33,8 +33,10 @@ body {
   overflow-x: hidden;
 }
 
-/* Full-screen pixel painting behind everything. Scene sizes it to cover the
-   screen and pans it, so a lit motif stays in view on narrow screens. */
+/* Full-screen painting behind everything. Scene sizes it to cover the
+   screen and pans it, so a lit motif stays in view on narrow screens.
+   The painted canvas is smooth; the pixel one (the fallback without WebGL)
+   keeps its pixels square. */
 .scene {
   position: fixed;
   left: 0;
@@ -43,9 +45,16 @@ body {
   height: 100%;
   display: block;
   transform-origin: 0 0;
+  background: var(--canvas);
+}
+
+.scene.pixel {
   image-rendering: pixelated;
   image-rendering: crisp-edges;
-  background: var(--canvas);
+}
+
+.scene[hidden] {
+  display: none;
 }
 
 /* A fact: large, solid type beside the pool of light on the thing it is about,
