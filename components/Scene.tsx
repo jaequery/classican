@@ -55,6 +55,8 @@ type Props = {
   /** Seconds played into the piece, kept by the player. */
   clock: RefObject<number>;
   factSeconds: number;
+  /** On the concert hall's stage, framed by its curtains, rather than filling the screen. */
+  stage?: boolean;
 };
 
 /**
@@ -69,7 +71,8 @@ type Props = {
  * dissolves to that scene and the beat's words show, and facts wait their
  * turn around them. Under reduced motion nothing drifts, fades or pans.
  */
-export function Scene({ playing, piece: pieceName, painting, facts, story, clock, factSeconds }: Props) {
+export function Scene({ playing, piece: pieceName, painting, facts, story, clock, factSeconds, stage = false }: Props) {
+  const frameRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const glRef = useRef<HTMLCanvasElement>(null);
   const envelope = useRef<{ piece: string; env: Envelope | null }>({ piece: "", env: null });
@@ -98,8 +101,9 @@ export function Scene({ playing, piece: pieceName, painting, facts, story, clock
     const canvas = canvasRef.current;
     const glCanvas = glRef.current;
     const factEl = factRef.current;
+    const frameEl = frameRef.current;
     const ctx = canvas?.getContext("2d");
-    if (!canvas || !glCanvas || !factEl || !ctx) return;
+    if (!canvas || !glCanvas || !factEl || !frameEl || !ctx) return;
     canvas.width = ART_W;
     canvas.height = ART_H;
 
@@ -170,24 +174,33 @@ export function Scene({ playing, piece: pieceName, painting, facts, story, clock
 
     const announce = () => setLabel(`Background painting: ${paintings[current].alt}`);
 
-    const playerTop = () => document.querySelector(".player")?.getBoundingClientRect().top ?? innerHeight;
+    // Where the painting is shown, in the window: the whole screen, or the hall's stage.
+    const box = { left: 0, top: 0, w: innerWidth, h: innerHeight };
+    const bottomOf = (selector: string) => document.querySelector(selector)?.getBoundingClientRect().bottom ?? 0;
+    const topOf = (selector: string) => document.querySelector(selector)?.getBoundingClientRect().top ?? innerHeight;
+    /** Words stay below the update bar and the hall's programme… */
+    const ceiling = () => Math.max(box.top, bottomOf(".update"), bottomOf(".hall-header"));
+    /** …and above the player and the hall's audience. */
+    const floor = () => Math.min(box.top + box.h, topOf(".player"), topOf(".hall-audience"));
 
-    /** Pan so the lit motif sits above the player when the screen crops the painting; otherwise centre it. */
+    /** Pan so the lit motif sits in the clear space when the frame crops the painting; otherwise centre it. */
     const aim = () => {
       const s = view.s;
       let fx = ART_W / 2;
       let fy = ART_H / 2;
-      let cy = innerHeight / 2;
+      let cy = box.h / 2;
       if (focus) {
         [fx, fy] = focus;
-        cy = Math.max(playerTop() / 2, 80);
+        cy = Math.max((ceiling() + floor()) / 2 - box.top, 80);
       }
-      view.tx = Math.min(0, Math.max(innerWidth - ART_W * s, innerWidth / 2 - fx * s));
-      view.ty = Math.min(0, Math.max(innerHeight - ART_H * s, cy - fy * s));
+      view.tx = Math.min(0, Math.max(box.w - ART_W * s, box.w / 2 - fx * s));
+      view.ty = Math.min(0, Math.max(box.h - ART_H * s, cy - fy * s));
     };
 
     const layout = () => {
-      view.s = Math.max(innerWidth / ART_W, innerHeight / ART_H);
+      const r = frameEl.getBoundingClientRect();
+      Object.assign(box, { left: r.left, top: r.top, w: Math.max(1, r.width), h: Math.max(1, r.height) });
+      view.s = Math.max(box.w / ART_W, box.h / ART_H);
       for (const c of [canvas, glCanvas]) {
         c.style.width = `${ART_W * view.s}px`;
         c.style.height = `${ART_H * view.s}px`;
@@ -259,33 +272,36 @@ export function Scene({ playing, piece: pieceName, painting, facts, story, clock
       factEl.setAttribute("aria-hidden", String(!on));
     };
 
-    /** Beside the pool: right of it, else left, else above or below; always inside the gutters, below the update bar, above the player and clear of the wall label. */
+    /** Beside the pool: right of it, else left, else above or below; always inside the frame's gutters, below the update bar or programme, above the player or audience and clear of the wall label. */
     const placeFact = () => {
       const gutter = innerWidth < 600 ? 16 : 24;
-      const top = (document.querySelector(".update")?.getBoundingClientRect().bottom ?? 0) + gutter;
+      const left = Math.max(0, box.left) + gutter;
+      const right = Math.min(innerWidth, box.left + box.w) - gutter;
+      const top = ceiling() + gutter;
+      const bottom = floor() - 12;
       const w = factEl.offsetWidth;
       const h = factEl.offsetHeight;
-      let x = gutter;
+      let x = left;
       let y = top;
       if (pool) {
-        const cx = view.x + pool[0] * view.s;
-        const cy = view.y + pool[1] * view.s;
+        const cx = box.left + view.x + pool[0] * view.s;
+        const cy = box.top + view.y + pool[1] * view.s;
         const r = (pool[2] + FEATHER / 2) * view.s;
         const gap = 12;
         y = cy - h / 2;
-        if (cx + r + gap + w <= innerWidth - gutter) x = cx + r + gap;
-        else if (cx - r - gap - w >= gutter) x = cx - r - gap - w;
+        if (cx + r + gap + w <= right) x = cx + r + gap;
+        else if (cx - r - gap - w >= left) x = cx - r - gap - w;
         else {
           x = cx - w / 2;
           y = cy - r - gap - h < top ? cy + r + gap : cy - r - gap - h;
         }
       }
-      x = Math.max(gutter, Math.min(innerWidth - gutter - w, x));
-      y = Math.max(top, Math.min(playerTop() - 12 - h, y));
+      x = Math.max(left, Math.min(right - w, x));
+      y = Math.max(top, Math.min(bottom - h, y));
       // Keep clear of the wall label: step below it, or beside it if there is no room below.
       const label = document.querySelector(".wall")?.getBoundingClientRect();
       if (label && x < label.right + 12 && x + w > label.left - 12 && y < label.bottom + 12 && y + h > label.top - 12) {
-        if (label.bottom + 12 + h <= playerTop() - 12) y = label.bottom + 12;
+        if (label.bottom + 12 + h <= bottom) y = label.bottom + 12;
         else x = Math.max(gutter, label.left - 12 - w);
       }
       factEl.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
@@ -324,7 +340,7 @@ export function Scene({ playing, piece: pieceName, painting, facts, story, clock
       light.dim = dim;
       const w = ART_W * view.s;
       const h = ART_H * view.s;
-      light.view = [-view.x / w, -view.y / h, innerWidth / w, innerHeight / h];
+      light.view = [-view.x / w, -view.y / h, box.w / w, box.h / h];
       painter.draw(light);
     };
 
@@ -579,7 +595,9 @@ export function Scene({ playing, piece: pieceName, painting, facts, story, clock
     glCanvas.addEventListener("webglcontextlost", onLost);
     glCanvas.addEventListener("webglcontextrestored", onRestored);
     document.addEventListener("visibilitychange", onVisibility);
-    addEventListener("resize", onResize);
+    // The frame changes size with the window, and when the hall's stage opens or closes.
+    const resized = new ResizeObserver(onResize);
+    resized.observe(frameEl);
     reduce.addEventListener("change", onResize);
     return () => {
       stop();
@@ -587,15 +605,17 @@ export function Scene({ playing, piece: pieceName, painting, facts, story, clock
       glCanvas.removeEventListener("webglcontextlost", onLost);
       glCanvas.removeEventListener("webglcontextrestored", onRestored);
       document.removeEventListener("visibilitychange", onVisibility);
-      removeEventListener("resize", onResize);
+      resized.disconnect();
       reduce.removeEventListener("change", onResize);
     };
   }, []);
 
   return (
     <>
-      <canvas ref={glRef} className="scene" role="img" aria-label={label} />
-      <canvas ref={canvasRef} className="scene pixel" role="img" aria-label={label} hidden />
+      <div ref={frameRef} className={stage ? "scene-frame stage" : "scene-frame"}>
+        <canvas ref={glRef} className="scene" role="img" aria-label={label} />
+        <canvas ref={canvasRef} className="scene pixel" role="img" aria-label={label} hidden />
+      </div>
       <p ref={factRef} className="fact" aria-hidden="true" />
     </>
   );

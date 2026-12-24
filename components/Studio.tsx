@@ -1,13 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { momentAt, timetable } from "@/lib/concert";
+import { durations } from "@/lib/durations";
 import { pieceId, type Site } from "@/lib/site";
 import { formatCount, type Me } from "@/lib/social";
 import { AuthDialog, type AuthMode } from "./AuthDialog";
 import { Comments } from "./Comments";
-import { Player } from "./Player";
+import { Hall } from "./Hall";
+import { Player, type Live } from "./Player";
 import { Scene } from "./Scene";
 import { UpdateBar } from "./UpdateBar";
+import { useHall } from "./useHall";
 import { usePieceSocial } from "./usePieceSocial";
 import { WallLabel } from "./WallLabel";
 
@@ -15,9 +19,14 @@ import { WallLabel } from "./WallLabel";
  * The painting and its wall label follow the piece the player has loaded; its facts only rotate while music plays,
  * and a piece with a story turns its painting to each scene as the music reaches it.
  * Its likes and comments follow it too: anyone can read them, and signed-in listeners can add their own.
+ * The site opens on solo shuffle; "Tonight's concert" opens the hall, where everyone hears one programme
+ * at the same moment, and a link ending in `?hall` opens it directly.
  */
 export function Studio({ site }: { site: Site }) {
   const [playing, setPlaying] = useState(false);
+  const [hasPlayed, setHasPlayed] = useState(false);
+  const [inHall, setInHall] = useState(false);
+  const remote = useRef<{ play: () => void } | null>(null);
   const [index, setIndex] = useState(0);
   const [me, setMe] = useState<Me | null | undefined>(undefined);
   const [auth, setAuth] = useState<AuthMode | null>(null);
@@ -27,6 +36,33 @@ export function Studio({ site }: { site: Site }) {
   const detailsId = useId();
   const clock = useRef(0);
   const track = site.tracks[index];
+
+  const hall = useHall(inHall);
+  const { now } = hall;
+  const table = useMemo(() => timetable(site.programmes, durations), [site.programmes]);
+  const byId = useMemo(() => new Map(site.tracks.map((t, i) => [pieceId(t), i])), [site.tracks]);
+  /** What the hall is playing at this moment, as the player needs it. */
+  const live = useCallback((): Live => {
+    const m = momentAt(now(), table);
+    const index = byId.get(m.slot.id) ?? null;
+    return m.phase === "playing" ? { index, offset: m.offset, playing: true } : { index, offset: 0, playing: false };
+  }, [byId, now, table]);
+
+  // A shared link opens the hall directly.
+  useEffect(() => {
+    if (new URLSearchParams(location.search).has("hall")) setInHall(true);
+  }, []);
+  useEffect(() => {
+    if (playing) setHasPlayed(true);
+  }, [playing]);
+
+  const enterHall = (on: boolean) => {
+    setInHall(on);
+    const url = new URL(location.href);
+    if (on) url.searchParams.set("hall", "");
+    else url.searchParams.delete("hall");
+    history.replaceState(history.state, "", url.pathname + url.search.replace(/=(&|$)/g, "$1") + url.hash);
+  };
 
   useEffect(() => {
     fetch("/api/me", { cache: "no-store" })
@@ -96,6 +132,16 @@ export function Studio({ site }: { site: Site }) {
 
   const composer = site.composers[track.composer];
 
+  const door = (
+    <button
+      type="button"
+      className={inHall ? "control hall-door leave" : "control hall-door"}
+      onClick={() => enterHall(!inHall)}
+    >
+      {inHall ? "Leave the hall" : "Tonight’s concert"}
+    </button>
+  );
+
   return (
     <>
       <Scene
@@ -106,8 +152,12 @@ export function Studio({ site }: { site: Site }) {
         story={track.story}
         clock={clock}
         factSeconds={site.factSeconds}
+        stage={inHall}
       />
-      {site.update && <UpdateBar update={site.update} />}
+      {inHall && (
+        <Hall table={table} now={now} listeners={hall.listeners} playing={playing} hasPlayed={hasPlayed} onSeat={() => remote.current?.play()} />
+      )}
+      {site.update && !inHall && <UpdateBar update={site.update} />}
       <WallLabel id={detailsId} open={panel === "details"} onClose={closeDetails} track={track} composer={composer} />
       <Comments
         id={commentsId}
@@ -132,6 +182,9 @@ export function Studio({ site }: { site: Site }) {
         dates={`${composer.born}–${composer.died}`}
         details={details}
         clock={clock}
+        live={inHall ? live : null}
+        remote={remote}
+        door={door}
       />
       <AuthDialog mode={auth} onModeChange={setAuth} onSignedIn={setMe} />
       <p className={social.message ? "notice" : "visually-hidden"} role="status">
