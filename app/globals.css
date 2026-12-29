@@ -453,6 +453,9 @@ body {
 }
 /* Outline icons: like, comments and details. */
 .control.count svg,
+.share-toggle svg,
+.menu-share svg,
+.share-link .control svg,
 .details-toggle svg {
   fill: none;
   stroke: currentColor;
@@ -585,6 +588,43 @@ body {
   font: 500 16px var(--font);
   cursor: pointer;
 }
+/* Share moves here from the strip where the strip has no room for it. */
+.menu-share {
+  display: none;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 18px;
+  border: 0;
+  border-bottom: 1px solid var(--hair);
+  background: none;
+  color: var(--ink);
+  font: 500 16px var(--font);
+  cursor: pointer;
+}
+.menu-share svg {
+  width: 20px;
+  height: 20px;
+}
+@media (max-width: 1259px) {
+  .share-toggle {
+    display: none;
+  }
+  .menu-share {
+    display: flex;
+  }
+}
+/* An open side panel takes 400px of the strip. */
+@media (max-width: 1659px) {
+  :root:has(.drawer:not([hidden])) .share-toggle {
+    display: none;
+  }
+  :root:has(.drawer:not([hidden])) .menu-share {
+    display: flex;
+  }
+}
+.menu-share:hover,
 .host-toggle:hover {
   background: rgb(250 250 250 / 0.06);
 }
@@ -734,6 +774,19 @@ body {
   }
   .volume-level {
     display: none;
+  }
+}
+/* The more menu lines up with the strip's right edge, above the row of buttons, so it stays
+   on screen however the buttons wrap. */
+@media (max-width: 720px) {
+  .controls {
+    position: relative;
+  }
+  .player-more {
+    position: static;
+  }
+  .more-menu {
+    bottom: 56px;
   }
 }
 /* Touch phones use device volume buttons. Narrow desktop windows keep the slider. */
@@ -1028,6 +1081,32 @@ textarea::placeholder {
   border-left: 3px solid var(--muted);
   border-radius: 4px;
   font-size: 17px;
+}
+
+/* The link to copy by hand, when the browser won't copy it. */
+.share-link {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  width: min(520px, calc(100% - var(--drawer) - 32px));
+  padding: 10px 4px 14px 16px;
+}
+.share-link label {
+  flex: 1;
+  min-width: 0;
+  padding-top: 6px;
+}
+.share-link input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--muted) 45%, transparent);
+  border-radius: 8px;
+  background: var(--canvas);
+  color: var(--ink);
+  font: 500 16px var(--font);
 }
 
 /* A maker's mark tucked flush into the bottom-right corner like a printer's colophon:

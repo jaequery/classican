@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Measure } from "@/components/Measure";
+import { CARD_SIZE, siteCard } from "@/lib/card";
 import { site } from "@/lib/site";
 import "./globals.css";
 
@@ -29,6 +30,17 @@ const text = localFont({
 export const metadata: Metadata = {
   title: `${site.name} · ${site.tagline}`,
   description: site.description,
+  metadataBase: new URL(site.url),
+  openGraph: {
+    type: "website",
+    siteName: site.name,
+    title: `${site.name} · ${site.tagline}`,
+    description: site.description,
+    url: "/",
+    images: [{ url: "/card.png", ...CARD_SIZE, type: "image/png", alt: siteCard.alt }],
+  },
+  // Its title, description and picture come from Open Graph above, or from the page's own.
+  twitter: { card: "summary_large_image" },
   icons: { icon: "data:," },
 };
 

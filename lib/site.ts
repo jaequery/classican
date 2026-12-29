@@ -74,6 +74,8 @@ export type Update = {
 
 export type Site = {
   name: string;
+  /** Where the site lives; link previews need full addresses. */
+  url: string;
   tagline: string;
   description: string;
   /** Seconds from one fact to the next while music plays. */
@@ -107,6 +109,9 @@ export function pieceId(track: Pick<Track, "composer" | "title">) {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 }
+
+/** Where a piece lives: opening this address opens the site on it. */
+export const piecePath = (track: Pick<Track, "composer" | "title">) => `/piece/${pieceId(track)}`;
 
 const composers = {
   "Erik Satie": {
@@ -419,6 +424,7 @@ export type ComposerName = keyof typeof composers;
 
 export const site: Site = {
   name: "classican",
+  url: "https://classican.vercel.app",
   tagline: "Classical music to work by, and to fall in love with.",
   description:
     "A continuous playlist of public-domain classical recordings, each set to a pixel painting of what the music is about, with notes on what to listen for and the lives of the composers who wrote it. Press play and let it carry you.",
@@ -2843,3 +2849,8 @@ export const site: Site = {
     },
   ],
 };
+
+const byId = new Map(site.tracks.map((track, i) => [pieceId(track), i]));
+
+/** Where the piece with this id is in `site.tracks`, or undefined if there is none. */
+export const pieceIndex = (id: string) => byId.get(id);
