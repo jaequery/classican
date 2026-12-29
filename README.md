@@ -3,7 +3,7 @@
 One screen of classical music, almost all of it public domain, for studying and deep work. The only interface is one
 borderless strip along the bottom edge, on a dark gradient that rises out of the painting like film
 subtitles: the piece's title and composer on the left, previous, play/pause and next in the centre,
-and like, comments, volume, details and a "⋯" menu on the right. Behind it is an original
+and like, comments, share, volume, details and a "⋯" menu on the right. Behind it is an original
 painting of the piece that is playing, in brushwork and light that follow the music: Greek dancers for Satie's Gymnopédie, Verlaine's moonlit park
 for Clair de lune, Bach's two-keyboard harpsichord, and so on. The light swells with the music,
 water moves with the low notes, stars and glints catch the high ones, and new notes ripple the lake. While music plays, a short fact about
@@ -16,7 +16,7 @@ Listeners can make an account to like pieces and leave comments on them; everyon
 One line of plain text along the top says what changed on the site lately, marked "New" and dated; ×
 dismisses it until the next update. The dismiss button has the same 44×44-pixel target as the player
 controls, with space beside it for the message to wrap and stay readable in narrower windows.
-No search, no other pages. One door: "Tonight's concert", under the piece's title, opens the concert hall,
+No search. Every piece has its own link (see Sharing below). One door: "Tonight's concert", under the piece's title, opens the concert hall,
 where everyone listening hears the same programme at the same moment (see below).
 
 ## Run
@@ -29,6 +29,26 @@ npm run dev        # http://localhost:3000
 # or, for production:
 npm run build && npm start
 ```
+
+### Sharing
+
+Every piece has its own page at `/piece/<id>`, such as `/piece/erik-satie-gymnopedie-no-1`: the same
+screen, opened on that piece, with the rest shuffled after it. As the music moves on, the address
+follows the piece now playing without adding Back entries. `/` still opens on a random piece and its
+address never changes. The id comes from the composer and title (`pieceId` in `lib/site.ts`), so renaming a
+piece breaks links to it.
+
+The Share button shares the piece now playing; in the concert hall it shares the hall (`/?hall`). Touch devices
+open their own share sheet. Elsewhere the link is copied and “Link copied” shows for a moment; if the
+browser refuses, the link is shown, selected, to copy by hand. Where the strip has no room for the button
+(windows narrower than 1260 pixels, or 1660 with a side panel open), Share is at the top of the “⋯” menu.
+Sharing never starts, stops or restarts the music.
+
+A shared link previews with a 1200×630 card: the piece's painting in hard pixels, its title and composer.
+The build draws the cards from the painting code (`lib/card.ts`, `app/shareCard.tsx`); none are stored in the
+repo. Link previews use the site's address from `url` in `lib/site.ts`.
+
+### Playing
 
 Pieces play in shuffle: the page opens on a random piece and tries to play it straight away, and
 next (or the end of a piece) picks another at random. Previous, or Left, goes back to the piece
@@ -61,7 +81,7 @@ slider, even in a narrow desktop window, or use Up and Down to adjust the level.
 use the device's volume buttons for the listening volume; the player keeps its compact mute control.
 Volume and mute are remembered between visits and applied before playback starts. Unmute or raise
 the player's volume to hear music again. If browser storage is blocked, settings last for this visit.
-The “⋯” menu at the right end of the strip holds the Radio host switch and a quick guide to all the
+The “⋯” menu at the right end of the strip holds Share, where the strip has no room for it, the Radio host switch and a quick guide to all the
 keys. Opening or using it does not start the music. Escape, or a click anywhere else, closes it;
 Escape returns focus to “⋯”. While typing, keys work as usual; Space activates a focused control.
 Hover or keyboard-focus the previous, play/pause, next or mute button to see its action and

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { momentAt, timetable } from "@/lib/concert";
 import { durations } from "@/lib/durations";
-import { pieceId, type Site } from "@/lib/site";
+import { pieceId, piecePath, type Site } from "@/lib/site";
 import { formatCount, type Me } from "@/lib/social";
 import { AuthDialog, type AuthMode } from "./AuthDialog";
 import { Comments } from "./Comments";
@@ -13,6 +13,7 @@ import { Scene } from "./Scene";
 import { UpdateBar } from "./UpdateBar";
 import { useHall } from "./useHall";
 import { usePieceSocial } from "./usePieceSocial";
+import { useShare } from "./useShare";
 import { WallLabel } from "./WallLabel";
 
 /**
@@ -21,13 +22,14 @@ import { WallLabel } from "./WallLabel";
  * Its likes and comments follow it too: anyone can read them, and signed-in listeners can add their own.
  * The site opens on solo shuffle; "Tonight's concert" opens the hall, where everyone hears one programme
  * at the same moment, and a link ending in `?hall` opens it directly.
+ * A piece's own page passes `first`, the piece to open on; its address then follows the music.
  */
-export function Studio({ site }: { site: Site }) {
+export function Studio({ site, first }: { site: Site; first?: number }) {
   const [playing, setPlaying] = useState(false);
   const [hasPlayed, setHasPlayed] = useState(false);
   const [inHall, setInHall] = useState(false);
   const remote = useRef<{ play: () => void } | null>(null);
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(first ?? 0);
   const [me, setMe] = useState<Me | null | undefined>(undefined);
   const [auth, setAuth] = useState<AuthMode | null>(null);
   // One side panel at a time: the piece's details or its comments.
@@ -64,6 +66,14 @@ export function Studio({ site }: { site: Site }) {
     history.replaceState(history.state, "", url.pathname + url.search.replace(/=(&|$)/g, "$1") + url.hash);
   };
 
+  // On a piece's page the address names the piece now playing, without a Back entry for each and
+  // without a navigation, so the player is never remounted. In the hall it stays as it is.
+  const path = piecePath(track);
+  useEffect(() => {
+    if (first === undefined || inHall || location.pathname === path) return;
+    history.replaceState(history.state, "", path + location.search + location.hash);
+  }, [first, inHall, path]);
+
   useEffect(() => {
     fetch("/api/me", { cache: "no-store" })
       .then((res) => (res.ok ? (res.json() as Promise<Me | null>) : null))
@@ -83,6 +93,21 @@ export function Studio({ site }: { site: Site }) {
 
   const social = usePieceSocial(pieceId(track), Boolean(me), signedOut);
   const { data } = social;
+
+  const { share, note: shareNote } = useShare();
+  const shareLabel = inHall ? "Share the concert" : "Share this piece";
+  const shareNow = (from: HTMLElement | null) =>
+    share(
+      inHall
+        ? { title: `Tonight’s concert · ${site.name}`, url: `${location.origin}/?hall` }
+        : { title: `${track.title} · ${track.composer} · ${site.name}`, url: location.origin + path },
+      from,
+    );
+  const shareIcon = (
+    <svg viewBox="0 0 20 20" aria-hidden="true">
+      <path d="M10 12.5V3M6.5 6 10 2.5 13.5 6M6 9H4.5v8h11V9H14" />
+    </svg>
+  );
 
   const actions = (
     <>
@@ -110,6 +135,10 @@ export function Studio({ site }: { site: Site }) {
         </svg>
         <span className="visually-hidden">Comments</span>
         <span className="tally">{data ? formatCount(data.comments.length) : ""}</span>
+      </button>
+      <button type="button" className="control share-toggle" aria-label={shareLabel} onClick={(e) => shareNow(e.currentTarget)}>
+        {shareIcon}
+        <span className="control-hint" aria-hidden="true">{shareLabel}</span>
       </button>
     </>
   );
@@ -175,10 +204,17 @@ export function Studio({ site }: { site: Site }) {
       />
       <Player
         tracks={site.tracks}
+        first={first}
         index={index}
         onPlayingChange={setPlaying}
         onTrackChange={setIndex}
         actions={actions}
+        menuItem={(close) => (
+          <button type="button" className="menu-share" onClick={() => shareNow(close())}>
+            {shareIcon}
+            {shareLabel}
+          </button>
+        )}
         dates={`${composer.born}–${composer.died}`}
         details={details}
         clock={clock}
@@ -186,6 +222,7 @@ export function Studio({ site }: { site: Site }) {
         remote={remote}
         door={door}
       />
+      {shareNote}
       <AuthDialog mode={auth} onModeChange={setAuth} onSignedIn={setMe} />
       <p className={social.message ? "notice" : "visually-hidden"} role="status">
         {social.message}
