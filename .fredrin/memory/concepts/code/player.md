@@ -8,6 +8,8 @@ resource:
   - components/WallLabel.tsx
   - components/UpdateBar.tsx
   - lib/shuffle.ts
+  - lib/analytics.ts
+  - components/Measure.tsx
   - lib/commentary.ts
   - lib/hostVoice.ts
   - app/api/commentary/route.ts
@@ -21,6 +23,11 @@ Order comes from `createDeck` in `lib/shuffle.ts`: every piece once before any
 repeats, and never the piece just played first after a reshuffle.
 
 `WallLabel` shows the piece's details; `UpdateBar` is the dismissible "New" line.
+
+`lib/analytics.ts` holds the listening events; `Player` reports playing, position and
+jumps to its `listening`, which sends each event once per page load. `Measure` renders
+Vercel's component with a filter: it would otherwise send a page view on every path
+change, including `replaceState`.
 
 The radio host is off by default. `lib/commentary.ts` asks a model on the Vercel AI
 Gateway for the host's words from what the catalogue already says (fun facts, not

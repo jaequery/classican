@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { Measure } from "@/components/Measure";
 import { site } from "@/lib/site";
 import "./globals.css";
 
@@ -59,6 +60,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             for cracked vibe coders
           </span>
         </a>
+        <Measure />
       </body>
     </html>
   );

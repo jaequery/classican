@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { listening } from "@/lib/analytics";
 import { createDeck, type Deck } from "@/lib/shuffle";
 import { pieceId, type Track } from "@/lib/site";
 
@@ -633,6 +634,7 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
       const i = indexRef.current;
       const t = tracks[i];
       setStatus(`Now playing ${t.title} by ${t.composer}.`);
+      listening.playing(pieceId(t), liveRef.current ? "hall" : "solo");
       // The host introduces the piece as it begins, unless the last outro already did.
       if (hosting() && !introSaid.current) {
         introSaid.current = true;
@@ -680,6 +682,8 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
     const onTime = () => {
       clock.current = audio.currentTime;
       setElapsed(Math.floor(audio.currentTime));
+      if (audio.seeking) listening.jump();
+      else listening.at(audio.currentTime, !levels.current.muted && levels.current.volume > 0);
       // Near the end, the host back-announces the piece and introduces the one the deck will deal next.
       const left = audio.duration - audio.currentTime;
       if (!hosting() || !Number.isFinite(left) || audio.paused || left > OUTRO_PREFETCH) return;
@@ -709,6 +713,10 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
     const onMeta = () => liveRef.current && syncHall(true);
     const onEnded = () => !liveRef.current && next();
 
+    // "emptied" is a new recording taking the old one's place.
+    audio.addEventListener("seeking", listening.jump);
+    audio.addEventListener("emptied", listening.jump);
+
     // Metadata may already be ready when these listeners attach.
     onTime();
     onDuration();
@@ -723,6 +731,8 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
     audio.addEventListener("timeupdate", onTime);
     audio.addEventListener("durationchange", onDuration);
     return () => {
+      audio.removeEventListener("seeking", listening.jump);
+      audio.removeEventListener("emptied", listening.jump);
       audio.removeEventListener("durationchange", onDuration);
       audio.removeEventListener("timeupdate", onTime);
       audio.removeEventListener("waiting", onWaiting);

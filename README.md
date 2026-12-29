@@ -198,6 +198,25 @@ Passwords are stored as salted scrypt hashes, and sign-ins as a hash of an httpO
 npm test           # account, like and comment rules (lib/community.ts), on an in-process Postgres (PGlite)
 ```
 
+## What is measured
+
+The site uses [Vercel Web Analytics](https://vercel.com/docs/analytics): no cookies, and no account id,
+email, name or comment text is ever sent. It collects:
+
+- **Page views**, with the referrer and the page the visit began on. One page load counts once, even if
+  the address changes as pieces change.
+- **`listen_start`**, once per page load, when music first actually plays: the piece's id, and `solo` or
+  `hall`.
+- **`listen_10min`**, once per page load, after 10 minutes of music heard in total. Paused, stalled,
+  muted and between-pieces time does not count, nor does anything skipped by seeking.
+
+The events live in `lib/analytics.ts`; the player only tells it what the recording is doing. If analytics
+is blocked or fails, the music plays on and the listener sees nothing.
+
+Nothing is collected until Web Analytics is enabled for the project in the Vercel dashboard (Analytics →
+Enable). Custom events need a Pro or Enterprise plan; on Hobby only page views and referrers appear.
+In development, events are only logged to the browser console.
+
 ## Stack
 
 - Next.js (App Router), React Server Components, TypeScript, plain CSS custom properties
