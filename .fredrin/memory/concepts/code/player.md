@@ -7,6 +7,7 @@ resource:
   - components/Player.tsx
   - components/WallLabel.tsx
   - components/UpdateBar.tsx
+  - components/useShare.tsx
   - lib/shuffle.ts
   - lib/commentary.ts
   - lib/hostVoice.ts
@@ -27,3 +28,10 @@ Gateway for the host's words from what the catalogue already says (fun facts, no
 listening cues); `lib/hostVoice.ts` speaks them. The commentary and host-voice routes
 return text and audio, and `Player` mixes the voice into the same audio graph so the
 music keeps playing on mobile.
+
+On a piece's page `Studio` gets `first`, the piece to open on, and keeps the address on
+the piece now playing with `history.replaceState`; never a route navigation, which would
+remount the player and stop the music. `/` and the hall leave the address alone.
+`useShare` shares a link by the share sheet on touch, else the clipboard, else by showing
+it. Share sits in the strip only where it fits and is in the ⋯ menu otherwise. A click on
+it must not count as the first gesture that starts blocked music (see `onGesture`).
