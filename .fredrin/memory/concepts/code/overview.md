@@ -8,12 +8,18 @@ resource:
   - app/piece/[id]/card.png/route.ts
   - app/shareCard.tsx
   - lib/card.ts
+  - app/composer/[slug]/page.tsx
+  - app/sitemap.ts
+  - app/robots.ts
+  - lib/structuredData.ts
+  - components/WallLabel.tsx
   - components/Studio.tsx
   - lib/site.ts
 ---
-classican is a single Next.js page that plays classical recordings one after another
+classican is a Next.js site whose one screen plays classical recordings one after another
 behind an original painting of each piece. `/` opens on a random piece and
-`/piece/<id>` on that one; both show the same studio. There is no search.
+`/piece/<id>` on that one; both show the same studio.
+`/composer/<slug>` is plain text with no player. There is no search box.
 
 Main parts:
 - Catalogue: `lib/site.ts` holds every piece, its composer, facts, story cards and
@@ -30,5 +36,8 @@ Main parts:
 - Links: every piece page and its share card (`card.png`, 1200×630) is made at build
   time from `pieceId`, so renaming a piece breaks links to it. `lib/card.ts` draws the
   card from the painting's own code; `app/shareCard.tsx` sets the words.
+- Search engines: a piece's text is the `WallLabel` panel, in the HTML while closed.
+  `app/sitemap.ts` and `lib/structuredData.ts` derive from the catalogue; uncertain
+  dates and places stay out of the structured data.
 
 `app/page.tsx` renders the studio with the catalogue; everything else hangs off it.

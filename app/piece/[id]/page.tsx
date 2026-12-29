@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { JsonLd } from "@/components/JsonLd";
 import { Studio } from "@/components/Studio";
 import { CARD_SIZE, pieceCard } from "@/lib/card";
 import { pieceId, pieceIndex, piecePath, site } from "@/lib/site";
+import { pieceData } from "@/lib/structuredData";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -22,6 +24,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return {
     title,
     description,
+    alternates: { canonical: piecePath(track) },
     openGraph: {
       type: "website",
       siteName: site.name,
@@ -39,6 +42,7 @@ export default async function Piece(props: Props) {
   const track = site.tracks[index];
   return (
     <main>
+      <JsonLd data={pieceData(track)} />
       <h1 className="visually-hidden">
         {track.title} by {track.composer} · {site.name}
       </h1>

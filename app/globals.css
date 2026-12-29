@@ -210,11 +210,19 @@ body {
   margin-top: 22px;
   border-top: 1px solid var(--hair);
 }
-.wall-more p {
+.wall-more p,
+.wall-more div {
   margin-top: 14px;
   font-size: 17px;
   line-height: 1.5;
   text-wrap: pretty;
+}
+.wall-more ul {
+  padding: 0;
+  list-style: none;
+}
+.wall-more li + li {
+  margin-top: 8px;
 }
 .wall-more a {
   color: inherit;
@@ -231,6 +239,77 @@ body {
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
+}
+
+/* A composer's page: the wall label's type, on a plain page of its own. */
+.about {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: calc(20px + env(safe-area-inset-top)) 24px calc(72px + env(safe-area-inset-bottom));
+}
+.about a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+.about a:hover {
+  opacity: 0.72;
+}
+.about-home {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-family: var(--font-title);
+  font-weight: 600;
+  text-decoration: none;
+}
+.about h1 {
+  margin-top: 40px;
+  font-family: var(--font-title);
+  font-size: clamp(34px, 5vw, 48px);
+  font-weight: 600;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.about-dates {
+  margin-top: 8px;
+  color: var(--muted);
+}
+.about-life {
+  margin-top: 24px;
+  text-wrap: pretty;
+}
+.about h2 {
+  margin-top: 44px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--hair);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.about ul {
+  padding: 0;
+  list-style: none;
+}
+.about li a {
+  display: block;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--hair);
+  text-decoration: none;
+}
+.about-piece {
+  display: block;
+  font-family: var(--font-title);
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.about-meta {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 16px;
 }
 
 /* The player: one borderless strip of type along the bottom edge, set on a dark scrim that
