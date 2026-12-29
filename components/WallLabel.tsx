@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
-import { ageAtWriting, pieceId, type Composer, type Track } from "@/lib/site";
+import { ageAtWriting, composerPath, pieceId, type Composer, type Track } from "@/lib/site";
 
 type Props = {
   id: string;
@@ -13,7 +13,9 @@ type Props = {
 
 /**
  * The gallery wall label, kept in a side panel the player's details button opens: who wrote the piece,
- * when, where and for what, how it was received, a short biography and who made the recording.
+ * when, where and for what, how it was received, its facts, a short biography and who made the recording.
+ * It is in the page's HTML even while closed, so a piece's page can be read without running any code.
+ * Its links open in a new tab, so following one never stops the music.
  */
 export function WallLabel({ id, open, onClose, track, composer }: Props) {
   const panelRef = useRef<HTMLElement>(null);
@@ -71,16 +73,27 @@ export function WallLabel({ id, open, onClose, track, composer }: Props) {
             <span className="wall-key">In its day</span>
             {details.reception}
           </p>
+          <div>
+            <span className="wall-key">Facts</span>
+            <ul>
+              {track.facts.map((fact) => (
+                <li key={fact.text}>{fact.text}</li>
+              ))}
+            </ul>
+          </div>
           <p>
             <span className="wall-key">The composer</span>
             Aged {ageAtWriting(details, composer)} when writing it, and born in {composer.birthplace}. {composer.money}{" "}
-            {composer.also}
+            {composer.also}{" "}
+            <a href={composerPath(track.composer)} target="_blank">
+              More about {track.composer}
+            </a>
           </p>
           <p>
             <span className="wall-key">The recording</span>
-            {track.performer}, in the public domain.{" "}
+            {track.performer}.{" "}
             <a href={track.source} target="_blank" rel="noreferrer">
-              Source on Wikimedia Commons
+              Source and licence on Wikimedia Commons
             </a>
           </p>
         </div>

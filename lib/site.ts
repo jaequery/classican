@@ -50,7 +50,7 @@ export type Track = {
   title: string;
   composer: ComposerName;
   performer: string;
-  /** Wikimedia Commons file page, where the public-domain status is recorded. */
+  /** Wikimedia Commons file page, where the recording's licence is recorded. */
   source: string;
   ogg: string;
   /** Commons' own MP3 transcode of `ogg`, used where the browser plays MP3. */
@@ -74,6 +74,8 @@ export type Update = {
 
 export type Site = {
   name: string;
+  /** Where the site lives; link previews need full addresses. */
+  url: string;
   tagline: string;
   description: string;
   /** Seconds from one fact to the next while music plays. */
@@ -95,18 +97,32 @@ export function ageAtWriting(details: PieceDetails, composer: Composer) {
   return details.approximate ? `about ${age}` : String(age);
 }
 
+/** A name as it appears in an address: plain lower-case letters and digits, joined by hyphens. */
+const slug = (name: string) =>
+  name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
 /**
  * A piece's lasting id, which its likes and comments are kept under, e.g.
  * "erik-satie-gymnopedie-no-1". Renaming a piece moves it to a new id.
  */
-export function pieceId(track: Pick<Track, "composer" | "title">) {
-  return `${track.composer} ${track.title}`
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-}
+export const pieceId = (track: Pick<Track, "composer" | "title">) => slug(`${track.composer} ${track.title}`);
+
+/** Where a piece lives: opening this address opens the site on it. */
+export const piecePath = (track: Pick<Track, "composer" | "title">) => `/piece/${pieceId(track)}`;
+
+/** A composer's part of their page's address, e.g. "erik-satie". */
+export const composerSlug = (name: ComposerName) => slug(name);
+
+/** Where a composer's page lives. */
+export const composerPath = (name: ComposerName) => `/composer/${composerSlug(name)}`;
+
+/** A path on the site as a full address, for search engines and link previews. */
+export const fullUrl = (path: string) => new URL(path, site.url).href;
 
 const composers = {
   "Erik Satie": {
@@ -419,9 +435,10 @@ export type ComposerName = keyof typeof composers;
 
 export const site: Site = {
   name: "classican",
+  url: "https://classican.vercel.app",
   tagline: "Classical music to work by, and to fall in love with.",
   description:
-    "A continuous playlist of public-domain classical recordings, each set to a pixel painting of what the music is about, with notes on what to listen for and the lives of the composers who wrote it. Press play and let it carry you.",
+    "A continuous playlist of classical recordings, almost all of them public domain, each set to a pixel painting of what the music is about, with notes on what to listen for and the lives of the composers who wrote it. Press play and let it carry you.",
   factSeconds: 40,
   update: { text: "30 more classical pieces, each with its own painting, facts and details.", date: "2026-10-04" },
   composers,
@@ -2843,3 +2860,19 @@ export const site: Site = {
     },
   ],
 };
+
+const byId = new Map(site.tracks.map((track, i) => [pieceId(track), i]));
+
+/** Where the piece with this id is in `site.tracks`, or undefined if there is none. */
+export const pieceIndex = (id: string) => byId.get(id);
+
+/** Every composer with a piece, in the order their first piece appears. Each has a page. */
+export const composersWithPieces = [...new Set(site.tracks.map((track) => track.composer))];
+
+const bySlug = new Map(composersWithPieces.map((name) => [composerSlug(name), name]));
+
+/** The composer whose page has this slug, or undefined if there is none. */
+export const composerBySlug = (slug: string) => bySlug.get(slug);
+
+/** A composer's pieces, in catalogue order. */
+export const piecesBy = (name: ComposerName) => site.tracks.filter((track) => track.composer === name);

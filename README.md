@@ -3,7 +3,7 @@
 One screen of classical music, almost all of it public domain, for studying and deep work. The only interface is one
 borderless strip along the bottom edge, on a dark gradient that rises out of the painting like film
 subtitles: the piece's title and composer on the left, previous, play/pause and next in the centre,
-and like, comments, volume, details and a "⋯" menu on the right. Behind it is an original
+and like, comments, share, volume, details and a "⋯" menu on the right. Behind it is an original
 painting of the piece that is playing, in brushwork and light that follow the music: Greek dancers for Satie's Gymnopédie, Verlaine's moonlit park
 for Clair de lune, Bach's two-keyboard harpsichord, and so on. The light swells with the music,
 water moves with the low notes, stars and glints catch the high ones, and new notes ripple the lake. While music plays, a short fact about
@@ -16,7 +16,8 @@ Listeners can make an account to like pieces and leave comments on them; everyon
 One line of plain text along the top says what changed on the site lately, marked "New" and dated; ×
 dismisses it until the next update. The dismiss button has the same 44×44-pixel target as the player
 controls, with space beside it for the message to wrap and stay readable in narrower windows.
-No search, no other pages. One door: "Tonight's concert", under the piece's title, opens the concert hall,
+No search box. Every piece has its own link (see Sharing below), and every composer a quiet page of
+their own (see Being found below). One door: "Tonight's concert", under the piece's title, opens the concert hall,
 where everyone listening hears the same programme at the same moment (see below).
 
 ## Run
@@ -29,6 +30,40 @@ npm run dev        # http://localhost:3000
 # or, for production:
 npm run build && npm start
 ```
+
+### Sharing
+
+Every piece has its own page at `/piece/<id>`, such as `/piece/erik-satie-gymnopedie-no-1`: the same
+screen, opened on that piece, with the rest shuffled after it. As the music moves on, the address
+follows the piece now playing without adding Back entries. `/` still opens on a random piece and its
+address never changes. The id comes from the composer and title (`pieceId` in `lib/site.ts`), so renaming a
+piece breaks links to it.
+
+The Share button shares the piece now playing; in the concert hall it shares the hall (`/?hall`). Touch devices
+open their own share sheet. Elsewhere the link is copied and “Link copied” shows for a moment; if the
+browser refuses, the link is shown, selected, to copy by hand. Where the strip has no room for the button
+(windows narrower than 1260 pixels, or 1660 with a side panel open), Share is at the top of the “⋯” menu.
+Sharing never starts, stops or restarts the music.
+
+A shared link previews with a 1200×630 card: the piece's painting in hard pixels, its title and composer.
+The build draws the cards from the painting code (`lib/card.ts`, `app/shareCard.tsx`); none are stored in the
+repo. Link previews use the site's address from `url` in `lib/site.ts`.
+
+### Being found
+
+Search engines read the site without running it, so its writing is in the HTML the server sends:
+
+- `/piece/<id>` carries the piece's details and facts, in the same panel the ⓘ button opens.
+- `/composer/<slug>`, such as `/composer/erik-satie`, has the composer's dates, birthplace, short biography and
+  a list of their pieces. Every composer with a piece has one.
+- `/sitemap.xml` lists `/`, every piece and every composer; `/robots.txt` points to it and keeps crawlers out of `/api/`.
+- Each page names its canonical address (`/?hall` is `/`), and piece and composer pages describe
+  themselves in JSON-LD (`lib/structuredData.ts`).
+
+All of it is generated from `lib/site.ts`, where each address is defined once (`piecePath`, `composerPath`),
+so a new piece or composer needs nothing more.
+
+### Playing
 
 Pieces play in shuffle: the page opens on a random piece and tries to play it straight away, and
 next (or the end of a piece) picks another at random. Previous, or Left, goes back to the piece
@@ -50,7 +85,8 @@ Space plays and pauses from anywhere on the page, and M mutes; media keys (inclu
 previous) and the OS "now playing" panel work too, and the browser tab names the piece that is on.
 The ⓘ button (“Piece & recording details”) opens the wall label in a panel down the right edge: the
 composer, their nationality and dates, the title, year, instruments and place, then how the piece was
-received, a composer biography, the performer credit and the recording's Commons page. The strip
+received, its facts, a composer biography with a link to the composer's page, the performer credit and the
+recording's Commons page. Both links open in a new tab, so the music keeps playing. The strip
 moves over to stay fully visible beside it. On screens 720 pixels wide or narrower the ⓘ sits beside
 the title and the panel rises as a sheet from the bottom. Its heading and close button stay in view
 while the details scroll. When the piece changes, the panel returns to the top and stays open if you
@@ -61,7 +97,7 @@ slider, even in a narrow desktop window, or use Up and Down to adjust the level.
 use the device's volume buttons for the listening volume; the player keeps its compact mute control.
 Volume and mute are remembered between visits and applied before playback starts. Unmute or raise
 the player's volume to hear music again. If browser storage is blocked, settings last for this visit.
-The “⋯” menu at the right end of the strip holds the Radio host switch and a quick guide to all the
+The “⋯” menu at the right end of the strip holds Share, where the strip has no room for it, the Radio host switch and a quick guide to all the
 keys. Opening or using it does not start the music. Escape, or a click anywhere else, closes it;
 Escape returns focus to “⋯”. While typing, keys work as usual; Space activates a focused control.
 Hover or keyboard-focus the previous, play/pause, next or mute button to see its action and
@@ -197,6 +233,25 @@ Passwords are stored as salted scrypt hashes, and sign-ins as a hash of an httpO
 ```sh
 npm test           # account, like and comment rules (lib/community.ts), on an in-process Postgres (PGlite)
 ```
+
+## What is measured
+
+The site uses [Vercel Web Analytics](https://vercel.com/docs/analytics): no cookies, and no account id,
+email, name or comment text is ever sent. It collects:
+
+- **Page views**, with the referrer and the page the visit began on. One page load counts once, even if
+  the address changes as pieces change.
+- **`listen_start`**, once per page load, when music first actually plays: the piece's id, and `solo` or
+  `hall`.
+- **`listen_10min`**, once per page load, after 10 minutes of music heard in total. Paused, stalled,
+  muted and between-pieces time does not count, nor does anything skipped by seeking.
+
+The events live in `lib/analytics.ts`; the player only tells it what the recording is doing. If analytics
+is blocked or fails, the music plays on and the listener sees nothing.
+
+Nothing is collected until Web Analytics is enabled for the project in the Vercel dashboard (Analytics →
+Enable). Custom events need a Pro or Enterprise plan; on Hobby only page views and referrers appear.
+In development, events are only logged to the browser console.
 
 ## Stack
 

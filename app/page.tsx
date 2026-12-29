@@ -1,5 +1,9 @@
+import type { Metadata } from "next";
 import { Studio } from "@/components/Studio";
 import { site } from "@/lib/site";
+
+// The concert hall's link, `/?hall`, is this same page, so it shares this address.
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default function Home() {
   return (

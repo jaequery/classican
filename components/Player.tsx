@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { listening } from "@/lib/analytics";
 import { createDeck, type Deck } from "@/lib/shuffle";
 import { pieceId, type Track } from "@/lib/site";
 
@@ -56,12 +57,16 @@ function formatTime(seconds: number) {
 
 type Props = {
   tracks: Track[];
+  /** The piece to open on; a random one if left out. */
+  first?: number;
   /** The piece now loaded; the parent keeps it so the painting and facts can follow it. */
   index: number;
   onPlayingChange: (playing: boolean) => void;
   onTrackChange: (index: number) => void;
   /** More buttons for the piece, before volume. */
   actions?: ReactNode;
+  /** The top of the ⋯ menu, for an action with no room in the strip. `close` shuts the menu and returns its button, focused. */
+  menuItem?: (close: () => HTMLElement | null) => ReactNode;
   /** The composer's life dates, shown after their name. */
   dates?: string;
   /** The button that opens the piece's details: beside the title on small screens, after volume otherwise. */
@@ -80,12 +85,12 @@ type Props = {
 };
 
 /**
- * One continuous playlist, shuffled: it opens on a random piece, tries to play
+ * One continuous playlist, shuffled: it opens on `first`, or a random piece, tries to play
  * straight away, and deals the rest from a shuffled deck, so every piece plays
  * once before any repeats; then the deck is reshuffled. A piece that fails
  * to load is skipped, and if every piece fails the player says so quietly.
  */
-export function Player({ tracks, index, onPlayingChange, onTrackChange, actions, dates, details, clock, live = null, remote, door }: Props) {
+export function Player({ tracks, first, index, onPlayingChange, onTrackChange, actions, menuItem, dates, details, clock, live = null, remote, door }: Props) {
   const playerRef = useRef<HTMLElement>(null);
   const moreRef = useRef<HTMLDivElement>(null);
   const moreId = useId();
@@ -110,7 +115,7 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
   const want = useRef(false); // the visitor's intent to hear music
   const switching = useRef(false); // a track change is under way; ignore the pause it causes
   const failures = useRef(0);
-  const indexRef = useRef(0);
+  const indexRef = useRef(index);
   const history = useRef<number[]>([]); // pieces played before this one, for "previous"
   const deck = useRef<Deck>(null); // pieces still to come this time through the list
   const blocked = useRef(false); // the browser refused to autoplay; the first gesture starts the music
@@ -137,6 +142,13 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
   const hosting = () => hostEnabledRef.current && liveRef.current === null;
 
   const track = tracks[index];
+
+  const closeMore = () => {
+    setMoreOpen(false);
+    const button = moreRef.current?.querySelector<HTMLButtonElement>(".more-toggle") ?? null;
+    button?.focus();
+    return button;
+  };
 
   // The more menu closes when the listener clicks or taps anywhere else.
   useEffect(() => {
@@ -576,9 +588,9 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
     if (muted || volume === 0) quiet();
   }, [volume, muted, applyLevels, quiet]);
 
-  // Open on a random piece and try to play it at once. Browsers often refuse
+  // Open on the piece asked for, or a random one, and try to play it at once. Browsers often refuse
   // until the visitor has interacted with the page; then the first click or
-  // key starts it, except when using the more menu. Listening on window
+  // key starts it, except when using the more menu or sharing. Listening on window
   // runs after the play button and the Space hotkey, so a gesture that already
   // started the music is left alone.
   useEffect(() => {
@@ -600,12 +612,12 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
     } catch {
       // Storage can be blocked; keep this visit's default sound settings.
     }
-    const first = Math.floor(Math.random() * tracks.length);
-    deck.current = createDeck(tracks.length, first);
-    load(first);
+    const opening = first ?? Math.floor(Math.random() * tracks.length);
+    deck.current = createDeck(tracks.length, opening);
+    load(opening);
     play();
     const onGesture = (e: Event) => {
-      if (e.target instanceof Element && e.target.closest(".player-more")) return;
+      if (e.target instanceof Element && e.target.closest(".player-more, .share-toggle, .share-link")) return;
       // Dismissing a control hint should not start the music.
       if (e instanceof KeyboardEvent && e.key === "Escape") return;
       if (blocked.current && !want.current) play();
@@ -633,6 +645,7 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
       const i = indexRef.current;
       const t = tracks[i];
       setStatus(`Now playing ${t.title} by ${t.composer}.`);
+      listening.playing(pieceId(t), liveRef.current ? "hall" : "solo");
       // The host introduces the piece as it begins, unless the last outro already did.
       if (hosting() && !introSaid.current) {
         introSaid.current = true;
@@ -680,6 +693,8 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
     const onTime = () => {
       clock.current = audio.currentTime;
       setElapsed(Math.floor(audio.currentTime));
+      if (audio.seeking) listening.jump();
+      else listening.at(audio.currentTime, !levels.current.muted && levels.current.volume > 0);
       // Near the end, the host back-announces the piece and introduces the one the deck will deal next.
       const left = audio.duration - audio.currentTime;
       if (!hosting() || !Number.isFinite(left) || audio.paused || left > OUTRO_PREFETCH) return;
@@ -709,6 +724,10 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
     const onMeta = () => liveRef.current && syncHall(true);
     const onEnded = () => !liveRef.current && next();
 
+    // "emptied" is a new recording taking the old one's place.
+    audio.addEventListener("seeking", listening.jump);
+    audio.addEventListener("emptied", listening.jump);
+
     // Metadata may already be ready when these listeners attach.
     onTime();
     onDuration();
@@ -723,6 +742,8 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
     audio.addEventListener("timeupdate", onTime);
     audio.addEventListener("durationchange", onDuration);
     return () => {
+      audio.removeEventListener("seeking", listening.jump);
+      audio.removeEventListener("emptied", listening.jump);
       audio.removeEventListener("durationchange", onDuration);
       audio.removeEventListener("timeupdate", onTime);
       audio.removeEventListener("waiting", onWaiting);
@@ -970,14 +991,13 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
                 e.preventDefault();
                 // Consume Escape before document listeners can also close a panel.
                 e.stopPropagation();
-                setMoreOpen(false);
-                moreRef.current?.querySelector<HTMLButtonElement>(".more-toggle")?.focus();
+                closeMore();
               }}
             >
               <button
                 type="button"
                 className="control more-toggle"
-                aria-label="More: radio host and keyboard shortcuts"
+                aria-label="More options and keyboard shortcuts"
                 aria-expanded={moreOpen}
                 aria-controls={moreId}
                 onClick={() => setMoreOpen((o) => !o)}
@@ -987,6 +1007,7 @@ export function Player({ tracks, index, onPlayingChange, onTrackChange, actions,
                 </svg>
               </button>
               <div id={moreId} className="more-menu" hidden={!moreOpen}>
+                {menuItem?.(closeMore)}
                 <button type="button" className="host-toggle" aria-label="Radio host" aria-pressed={hostEnabled} onClick={toggleHost}>
                   <span>
                     Radio host
