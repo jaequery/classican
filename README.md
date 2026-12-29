@@ -16,7 +16,8 @@ Listeners can make an account to like pieces and leave comments on them; everyon
 One line of plain text along the top says what changed on the site lately, marked "New" and dated; ×
 dismisses it until the next update. The dismiss button has the same 44×44-pixel target as the player
 controls, with space beside it for the message to wrap and stay readable in narrower windows.
-No search. Every piece has its own link (see Sharing below). One door: "Tonight's concert", under the piece's title, opens the concert hall,
+No search box. Every piece has its own link (see Sharing below), and every composer a quiet page of
+their own (see Being found below). One door: "Tonight's concert", under the piece's title, opens the concert hall,
 where everyone listening hears the same programme at the same moment (see below).
 
 ## Run
@@ -48,6 +49,20 @@ A shared link previews with a 1200×630 card: the piece's painting in hard pixel
 The build draws the cards from the painting code (`lib/card.ts`, `app/shareCard.tsx`); none are stored in the
 repo. Link previews use the site's address from `url` in `lib/site.ts`.
 
+### Being found
+
+Search engines read the site without running it, so its writing is in the HTML the server sends:
+
+- `/piece/<id>` carries the piece's details and facts, in the same panel the ⓘ button opens.
+- `/composer/<slug>`, such as `/composer/erik-satie`, has the composer's dates, birthplace, short biography and
+  a list of their pieces. Every composer with a piece has one.
+- `/sitemap.xml` lists `/`, every piece and every composer; `/robots.txt` points to it and keeps crawlers out of `/api/`.
+- Each page names its canonical address (`/?hall` is `/`), and piece and composer pages describe
+  themselves in JSON-LD (`lib/structuredData.ts`).
+
+All of it is generated from `lib/site.ts`, where each address is defined once (`piecePath`, `composerPath`),
+so a new piece or composer needs nothing more.
+
 ### Playing
 
 Pieces play in shuffle: the page opens on a random piece and tries to play it straight away, and
@@ -70,7 +85,8 @@ Space plays and pauses from anywhere on the page, and M mutes; media keys (inclu
 previous) and the OS "now playing" panel work too, and the browser tab names the piece that is on.
 The ⓘ button (“Piece & recording details”) opens the wall label in a panel down the right edge: the
 composer, their nationality and dates, the title, year, instruments and place, then how the piece was
-received, a composer biography, the performer credit and the recording's Commons page. The strip
+received, its facts, a composer biography with a link to the composer's page, the performer credit and the
+recording's Commons page. Both links open in a new tab, so the music keeps playing. The strip
 moves over to stay fully visible beside it. On screens 720 pixels wide or narrower the ⓘ sits beside
 the title and the panel rises as a sheet from the bottom. Its heading and close button stay in view
 while the details scroll. When the piece changes, the panel returns to the top and stays open if you
