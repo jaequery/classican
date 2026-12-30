@@ -13,7 +13,7 @@ const table = timetable(programmes, lengths);
 const at = (seconds: number) => momentAt(CONCERT_EPOCH + seconds * 1000, table);
 
 describe("the rotation", () => {
-  test("lays each programme out after a closed curtain, with a pause between pieces", () => {
+  test("lays each programme out after an interval, with a pause between pieces", () => {
     assert.deepEqual(
       table.slots.map(({ id, start }) => [id, start]),
       [
@@ -25,7 +25,7 @@ describe("the rotation", () => {
     assert.equal(table.cycle, 2 * INTERVAL + 100 + PIECE_GAP + 50 + 30);
   });
 
-  test("opens on the curtain, then plays each piece from its start", () => {
+  test("opens on the interval, then plays each piece from its start", () => {
     assert.deepEqual(at(0), { phase: "interval", slot: table.slots[0], startsIn: INTERVAL });
     const first = at(INTERVAL + 12.5);
     assert.equal(first.phase, "playing");
@@ -34,7 +34,7 @@ describe("the rotation", () => {
     assert.equal(first.phase === "playing" && first.endsIn, 87.5);
   });
 
-  test("rests between two pieces, then closes the curtain between programmes", () => {
+  test("rests between two pieces, then goes dark between programmes", () => {
     const pause = at(INTERVAL + 100 + 3);
     assert.equal(pause.phase, "pause");
     assert.equal(pause.slot.id, "b");
@@ -55,7 +55,7 @@ describe("the rotation", () => {
     assert.equal(b.phase === "playing" && b.offset, 0);
   });
 
-  test("goes round and round, and works before the first curtain too", () => {
+  test("goes round and round, and works before the rotation starts too", () => {
     for (const s of [0, 17, INTERVAL + 40, 170.25]) {
       assert.deepEqual(at(s + table.cycle * 3), at(s));
       assert.deepEqual(at(s - table.cycle * 2), at(s));

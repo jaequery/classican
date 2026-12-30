@@ -60,7 +60,7 @@ type Props = {
   /** Seconds played into the piece, kept by the player. */
   clock: RefObject<number>;
   factSeconds: number;
-  /** On the concert hall's stage, framed by its curtains and cropped to fill it, rather than shown whole. */
+  /** In the concert hall's gilt frame, cropped to fill it, rather than shown whole. */
   stage?: boolean;
 };
 
@@ -76,8 +76,8 @@ type Props = {
  * light returns. When the piece changes, its painting dissolves in. A piece
  * with a story follows it as the music plays: at each beat the painting
  * dissolves to that scene and the beat's words show, and facts wait their
- * turn around them. On the concert hall's stage the painting is cropped to fill
- * the stage instead, and pans so a lit motif stays in view. Under reduced motion
+ * turn around them. In the concert hall the painting is cropped to fill
+ * its gilt frame instead, and pans so a lit motif stays in view. Under reduced motion
  * nothing drifts, fades or pans.
  */
 export function Scene({ playing, piece: pieceName, painting, facts, story, clock, factSeconds, stage = false }: Props) {
@@ -200,8 +200,8 @@ export function Scene({ playing, piece: pieceName, painting, facts, story, clock
     const topOf = (selector: string) => document.querySelector(selector)?.getBoundingClientRect().top ?? innerHeight;
     /** Words stay below the update bar and the hall's programme… */
     const ceiling = () => Math.max(box.top, bottomOf(".update"), bottomOf(".hall-header"));
-    /** …and above the player and the hall's audience. */
-    const floor = () => Math.min(box.top + box.h, topOf(".player"), topOf(".hall-audience"));
+    /** …and above the player and the frame's lower edge, clear of the hall's crowd. */
+    const floor = () => Math.min(box.top + box.h, topOf(".player"));
     /** …and left of the side panel while it is open beside the player (on narrow screens it is a bottom sheet). */
     const wall = () => {
       const panel = innerWidth > 720 ? document.querySelector(".drawer:not([hidden])")?.getBoundingClientRect() : null;
@@ -321,7 +321,7 @@ export function Scene({ playing, piece: pieceName, painting, facts, story, clock
       factEl.setAttribute("aria-hidden", String(!on));
     };
 
-    /** Beside the pool: right of it, else left, else above or below; always inside the frame's gutters, below the update bar or programme, above the player or audience and clear of the wall label. */
+    /** Beside the pool: right of it, else left, else above or below; always inside the frame's gutters, below the update bar or programme, above the player and clear of the wall label. */
     const placeFact = () => {
       const gutter = innerWidth < 600 ? 16 : 24;
       const left = Math.max(0, box.left) + gutter;
@@ -680,6 +680,8 @@ export function Scene({ playing, piece: pieceName, painting, facts, story, clock
     // The frame changes size with the window, and when the hall's stage opens or closes.
     const resized = new ResizeObserver(onResize);
     resized.observe(frameEl);
+    // The hall's frame is centred, so a wider window can move it without changing its size.
+    addEventListener("resize", onResize);
     const player = document.querySelector(".player");
     const moved = new ResizeObserver(onChange);
     if (player) moved.observe(player);
@@ -693,6 +695,7 @@ export function Scene({ playing, piece: pieceName, painting, facts, story, clock
       glCanvas.removeEventListener("webglcontextrestored", onRestored);
       document.removeEventListener("visibilitychange", onVisibility);
       resized.disconnect();
+      removeEventListener("resize", onResize);
       moved.disconnect();
       changed.disconnect();
       cancelAnimationFrame(pending);

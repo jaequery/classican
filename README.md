@@ -147,26 +147,32 @@ cut off or had not yet begun.
 The site opens on solo shuffle. "Tonight's concert", the pill under the piece's title, opens the hall,
 and "Leave the hall" in the same place returns to solo listening, carrying on from the piece that was
 playing, with previous, next and seeking back as before. A link ending in `?hall` (for example
-`https://…/?hall`) opens the hall directly; browsers still want one tap before sound, so the stage
+`https://…/?hall`) opens the hall directly; browsers still want one tap before sound, so the painting
 shows a "Take your seat" button until the music starts.
 
-In the hall, red curtains frame the painting on a stage, the programme's title and your place in it
-sit at the top, and along the bottom is the audience: one head for each person really in the hall,
-you in the middle of the front row, as many as fit (three rows on wide screens, one on phones). The
-line under the title gives the true number, or "You have the hall to yourself" when you are alone;
-nobody is ever made up. The curtains open as you come in and close between programmes; with reduced
-motion they are simply open. Facts and story cards stay on the stage, clear of the heads.
+In the hall, the painting hangs in a slim gilt frame before a packed opera house, with the programme's
+title and your place in it at the top. The house is a real photograph from 1937, and a caption says so;
+it is never offered as who is here now. The line under the title gives the true number listening, or
+"Just you listening right now." when you are alone; nobody is ever made up. The house fades in as you
+come in, and between programmes the painting goes dark in its frame; with reduced motion nothing
+fades. Facts and story cards stay on the painting, clear of the crowd.
+
+The photograph is [Metropolitan Opera House, a concert by pianist Josef Hofmann](https://commons.wikimedia.org/wiki/File:Metropolitan_Opera_House,_a_concert_by_pianist_Josef_Hofmann_-_NARA_541890_-_Edit.jpg),
+New York, 28 November 1937, from the US National Archives (NARA 541890), public domain. The site serves
+its own copies, `public/hall/house.webp` and a crop for phones, `public/hall/house-phone.webp`, and
+fetches one only when the hall is entered. They are only cropped and resized, then toned and dimmed in
+`app/globals.css`. If the photograph fails to load, the hall is simply dark and the music plays on.
 
 Concerts run back to back, so the door is never closed. The programmes in `lib/site.ts`
 (`programmes`) play in turn, round and round, from a fixed start (`CONCERT_EPOCH` in `lib/concert.ts`):
-30 seconds with the curtain closed before each programme, then its pieces with 8 seconds between
+30 seconds with the painting dark before each programme, then its pieces with 8 seconds between
 them. What is on at any moment is worked out from the time alone, using each recording's exact
 length from `lib/durations.ts`, so no realtime service is involved. The time is the server's: every
 check-in returns the server's clock and the page corrects its own by it. The player keeps within
 about 2 seconds of the live moment, seeking only when it drifts further. There is no previous, next
 or seeking in the hall (the buttons step aside and the arrow keys and media keys rest); pause works,
 and play rejoins at the live moment. Mute, volume, likes, comments and details work as usual, and
-the radio host stays silent. A recording that fails to load leaves a quiet stage, and the hall picks
+the radio host stays silent. A recording that fails to load leaves a quiet hall, and the hall picks
 up at the next piece, still in time.
 
 Counting the audience: each tab in the hall makes up a random id (kept for the tab's life, so a
@@ -260,7 +266,8 @@ In development, events are only logged to the browser console.
 - `app/api/` holds small route handlers for accounts, likes and comments; the rules live in `lib/community.ts`
 - Playfair Display SemiBold (titles) and Source Serif 4 Medium/SemiBold (everything else) are self-hosted
   from `app/fonts/` (SIL Open Font License, `app/fonts/*-OFL.txt`), falling back to Georgia and serif
-- No remote images, fonts or icons. The paintings are drawn in code and the icons are inline SVG
+- No remote images, fonts or icons. The paintings are drawn in code, the icons are inline SVG, and the one
+  photograph, the concert hall's house, is served from `public/hall/`
 - The paintings are lit with WebGL (`lib/painter.ts`); without it, or if the GPU drops the context, they show as plain pixel paintings
 - Nothing listens to the audio itself: each recording's loudness is measured ahead of time into `public/envelopes/`
 
@@ -351,7 +358,7 @@ drawing while the tab is hidden, and draws at a lower resolution on a device tha
 frames a second.
 When the piece changes, its painting dissolves in and its facts start again from the first. The
 whole painting is always in view, fitted between the update bar and the player on a blurred copy of
-itself; only on the concert hall's stage, which it fills, does it pan so the lit motif stays in view. Under
+itself; only in the concert hall's frame, which it fills, does it pan so the lit motif stays in view. Under
 `prefers-reduced-motion` the painting keeps its brushwork and light but nothing moves: no pulsing,
 ripples or drift; paintings change with an instant swap, the light and the
 words appear without fading, and hover changes are immediate.

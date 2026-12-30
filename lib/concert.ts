@@ -5,11 +5,11 @@
 /** A themed programme for the hall: about 6 or 7 pieces, 30 to 60 minutes, by piece id (see `pieceId`). */
 export type Programme = { title: string; pieces: string[] };
 
-/** The rotation's first curtain, as milliseconds since 1970. Changing it moves every concert. */
+/** The start of the rotation, as milliseconds since 1970. Changing it moves every concert. */
 export const CONCERT_EPOCH = Date.UTC(2026, 11, 24, 0, 0, 0);
 /** Seconds of quiet between two pieces of one programme. */
 export const PIECE_GAP = 8;
-/** Seconds the curtain stays closed between programmes. */
+/** Seconds the painting stays dark between programmes. */
 export const INTERVAL = 30;
 
 /** One piece's place on the rotation, in seconds from the start of the cycle. */
@@ -17,8 +17,8 @@ export type Slot = { programme: number; piece: number; id: string; start: number
 export type Timetable = { programmes: Programme[]; slots: Slot[]; cycle: number };
 
 /**
- * Lay the programmes end to end: each opens with the curtain closed for `INTERVAL`
- * seconds, then plays its pieces with `PIECE_GAP` between them. Throws if a piece
+ * Lay the programmes end to end: each opens with `INTERVAL` seconds
+ * of quiet, then plays its pieces with `PIECE_GAP` between them. Throws if a piece
  * has no known length, since the hall can't keep time without it.
  */
 export function timetable(programmes: Programme[], durations: Record<string, number>): Timetable {
@@ -40,7 +40,7 @@ export function timetable(programmes: Programme[], durations: Record<string, num
 
 /**
  * What the hall is doing at a moment. `playing`: `slot` is on, `offset` seconds in.
- * `pause`: the quiet between two pieces; `interval`: the curtain is closed before a programme.
+ * `pause`: the quiet between two pieces; `interval`: the painting is dark before a programme.
  * In both, `slot` is the piece to come, starting in `startsIn` seconds.
  */
 export type Moment =
@@ -59,7 +59,7 @@ export function momentAt(ms: number, table: Timetable): Moment {
     }
     if (pos < slot.start + slot.length) return { phase: "playing", slot, offset: pos - slot.start, endsIn: slot.start + slot.length - pos };
   }
-  // Past the last note of the cycle: the first programme's curtain is next.
+  // Past the last note of the cycle: the interval before the first programme is next.
   const first = slots[0];
   return { phase: "interval", slot: first, startsIn: cycle - pos + first.start };
 }

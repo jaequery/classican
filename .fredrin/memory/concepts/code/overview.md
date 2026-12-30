@@ -14,6 +14,7 @@ resource:
   - lib/structuredData.ts
   - components/WallLabel.tsx
   - components/Studio.tsx
+  - components/Hall.tsx
   - lib/site.ts
 ---
 classican is a Next.js site whose one screen plays classical recordings one after another
@@ -29,6 +30,9 @@ Main parts:
 - Paintings: drawn in code at 160×100 into a palette raster (see [[paintings]]),
   then turned into brushwork and light by a WebGL renderer that follows the
   music (see [[painted-renderer]]).
+- Tonight's concert: `components/Hall.tsx` puts the framed painting before a 1937 photograph
+  of a full opera house (`public/hall`). The photo is never presented as current listeners;
+  the words give the true count.
 - Community: accounts, likes and comments in Postgres behind API routes
   (see [[community]]).
 - Radio host (off by default): spoken commentary written and voiced by models on
