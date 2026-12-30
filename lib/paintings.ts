@@ -128,7 +128,8 @@ export type PaintingId =
   | "liebestraum"
   | "moscow-bells"
   | "arabesque"
-  | "concertino";
+  | "concertino"
+  | "thais";
 
 /**
  * How the painted renderer lights a picture and makes it follow the music. Every field is
@@ -7608,6 +7609,198 @@ function renderConcertinoC(r: Raster, f: Frame) {
 }
 
 // ---------------------------------------------------------------------------
+// 98. Thaïs: Méditation: a room in Alexandria at dawn, Thaïs thinking, her mirror set aside, the monk waiting
+// ---------------------------------------------------------------------------
+
+const thaisC = palette({
+  w0: "#2a1830",
+  w1: "#3c2240",
+  w2: "#52304e",
+  fl0: "#4a2a34",
+  fl1: "#643a40",
+  fl2: "#7e4c48",
+  skyT: "#4c4a80",
+  skyM: "#b0648a",
+  skyB: "#f0a070",
+  dawn: "#ffdc9c",
+  sea: "#3a5a86",
+  seaL: "#7888a8",
+  glint: "#ffd8a0",
+  stone: "#c89878",
+  stoneL: "#ecc8a0",
+  stoneS: "#8a5c5c",
+  tower: "#4c3462",
+  towerL: "#8c5c80",
+  fire: "#fff0b8",
+  blue: "#3c7c94",
+  gold: "#e8b450",
+  goldL: "#ffe49c",
+  wood: "#5c3020",
+  woodL: "#8c5430",
+  cushion: "#a83c48",
+  cushionL: "#cc6058",
+  robe: "#f2e6d4",
+  robeL: "#fffaf0",
+  robeS: "#c4a4a4",
+  skin: "#d89c70",
+  skinS: "#ac6c50",
+  hair: "#1c1220",
+  veil: "#7c5688",
+  veilL: "#a47ca8",
+  cat: "#8c8c9c",
+  catL: "#bcbcc8",
+  catS: "#5c5a6c",
+  habit: "#3c2430",
+  habitL: "#6c4038",
+});
+const thaisWallC = fracture(980, [[thaisC.c.w0, thaisC.c.w1], [thaisC.c.w1, thaisC.c.w2], [thaisC.c.w1, thaisC.c.w0]], 4, [-8, -8, 168, 78]);
+const thaisFloorC = fracture(981, [[thaisC.c.fl0, thaisC.c.fl1], [thaisC.c.fl1, thaisC.c.fl2], [thaisC.c.fl1, thaisC.c.fl0]], 3, [-8, 77, 168, 108]);
+
+/** A papyrus column: a banded shaft, lit on the side towards the dawn, under an opening flower. */
+function thaisColumn(r: Raster, x: number, lit: 1 | -1) {
+  const { c } = thaisC;
+  r.fill([[x - 4.5, 24], [x + 4.5, 24], [x + 5.5, 80], [x - 5.5, 80]], c.stone);
+  r.fill([[x + lit * 1.5, 24], [x + lit * 4.5, 24], [x + lit * 5.5, 80], [x + lit * 2, 80]], c.stoneL);
+  r.fill([[x - lit * 4.5, 24], [x - lit * 2.4, 24], [x - lit * 2.8, 80], [x - lit * 5.5, 80]], c.stoneS);
+  r.fill([[x - 4, 25], [x - 8.5, 13], [x + 8.5, 13], [x + 4, 25]], c.stone, c.stoneL, 5);
+  for (const k of [-5, 0, 5]) r.fill([[x + k * 0.5 - 0.8, 24.5], [x + k * 1.1 - 2.2, 14], [x + k * 1.1 + 2.2, 14], [x + k * 0.5 + 0.8, 24.5]], k ? c.blue : c.cushion);
+  r.fill(rect(x - 4.8, 24.5, 9.6, 2), c.gold);
+  r.fill(rect(x - 5, 28, 10, 1.4), c.blue);
+  r.fill(rect(x - 7, 77, 14, 4), c.stone, c.stoneL, 6);
+}
+
+function renderThaisC(r: Raster, f: Frame) {
+  const { c } = thaisC;
+  paintPlanes(r, thaisWallC, f);
+
+  // Dawn over the harbour, seen between the columns.
+  const sky: [number, number, number][] = [[c.skyT, c.skyT, 0], [c.skyT, c.skyM, 4], [c.skyT, c.skyM, 8], [c.skyM, c.skyT, 3], [c.skyM, c.skyB, 3], [c.skyM, c.skyB, 8], [c.skyB, c.skyM, 3], [c.skyB, c.dawn, 3], [c.skyB, c.dawn, 8], [c.dawn, c.skyB, 4]];
+  sky.forEach(([lo, hi, level], k) => r.fill(rect(76, 13 + k * 3.8, 84, 5), lo, hi, level));
+  r.fill(ellipse(104, 51, 15, 9), c.dawn, c.skyB, 4);
+  r.fill(ellipse(104, 51, 7, 5.5), c.fire);
+  for (const [x, y, w] of [[120, 22, 17], [96, 30, 12], [134, 33, 13]]) {
+    const s = x + wave(f, 0.11, x) * 1.6;
+    r.fill([[s - w, y + 0.6], [s - w * 0.3, y - 1.1], [s + w, y], [s + w * 0.2, y + 1.5]], c.skyB);
+  }
+  r.fill(rect(76, 51, 84, 18), c.sea, c.seaL, 5);
+  for (let k = 0; k < 7; k++) {
+    const w = 7 - k * 0.6 + wave(f, 0.9, k * 1.9) * 1.6;
+    r.fill(rect(104 - w + wave(f, 0.5, k) * 0.8, 52.4 + k * 2, w * 2, 0.9), c.glint);
+  }
+
+  // The great lighthouse: three storeys on its island, the fire still burning.
+  r.fill([[112, 53], [117, 50.5], [137, 50.5], [142, 53]], c.tower);
+  r.fill([[121.5, 51], [123, 35], [131, 35], [132.5, 51]], c.tower);
+  r.fill([[121.5, 51], [123, 35], [125.4, 35], [124.6, 51]], c.towerL);
+  r.fill(rect(122, 34, 10, 1.6), c.towerL);
+  r.fill([[124.4, 34], [125, 26.5], [129, 26.5], [129.6, 34]], c.tower);
+  r.fill([[124.4, 34], [125, 26.5], [126.4, 26.5], [126, 34]], c.towerL);
+  r.fill(rect(125.6, 22, 2.8, 4.5), c.towerL);
+  const lick = wave(f, 3.1) * 0.5;
+  r.fill([[125, 22], [126 + lick, 19.4], [127 + lick, 17], [128.4, 19.6], [129, 22]], c.fire);
+
+  // The terrace wall.
+  r.fill(rect(76, 65, 84, 13), c.stoneS);
+  r.fill(rect(76, 64, 84, 2.6), c.stoneL);
+  for (let x = 82; x < 160; x += 9) r.fill([[x, 69], [x + 2.6, 69], [x + 3.8, 76], [x - 1.2, 76]], c.stone);
+
+  // Athanaël the monk, hooded, with his staff, waiting with his back half turned.
+  const m = wave(f, 0.4, 2) * 0.3;
+  r.fill([[138, 50 + m], [146, 50 + m], [149.5, 60], [151, 80], [134, 80], [135.5, 60]], c.habit);
+  r.fill([[138, 50 + m], [141, 51 + m], [139.4, 64], [138.6, 80], [134, 80], [135.5, 60]], c.habitL);
+  r.fill([[137.6, 51 + m], [138, 44.5 + m], [141.4, 41 + m], [145.4, 43 + m], [147, 51 + m], [142, 53.4 + m]], c.habit);
+  r.fill([[137.6, 50 + m], [137.4, 45.4 + m], [140.6, 42 + m], [139.6, 47 + m], [140.4, 51.4 + m]], c.skinS);
+  r.fill([[138.4, 49 + m], [140.6, 49 + m], [139.4, 55 + m], [137.8, 53.4 + m]], c.catL);
+  r.fill(rect(131.6, 42, 1.3, 38), c.woodL);
+  r.fill([[139.6, 57 + m], [133, 57.5 + m], [131, 59.8 + m], [133, 61 + m], [140, 62 + m]], c.habitL);
+  r.fill(ellipse(132.3, 59 + m, 1.7, 1.6), c.skin);
+
+  // The room: floor, a pool of dawn on it, the painted beam and the columns.
+  paintPlanes(r, thaisFloorC, f);
+  r.tint([[84, 80], [128, 80], [112, 100], [44, 100]], { [c.fl0]: c.fl1, [c.fl1]: c.fl2, [c.fl2]: c.stone }, 9);
+  r.fill(rect(-8, 0, 176, 13), c.stoneS);
+  r.fill(rect(-8, 1.6, 176, 9), c.stone);
+  for (let x = 3; x < 164; x += 10) {
+    r.fill([[x, 9.6], [x - 3.6, 3.2], [x - 1.2, 5], [x, 2.4], [x + 1.2, 5], [x + 3.6, 3.2]], c.blue);
+    r.fill(ellipse(x + 5, 7.4, 1.3, 1.3), c.cushion);
+  }
+  r.fill(rect(-8, 11, 176, 2), c.gold);
+  thaisColumn(r, 82, 1);
+  thaisColumn(r, 154, -1);
+
+  // A thin curtain breathing in the sea air.
+  const s = (k: number) => wave(f, 0.5, k) * 1.6;
+  r.fill([[0, 13], [25, 13], [22 + s(0) * 0.4, 36], [14 + s(0.6), 60], [17 + s(1.2), 84], [0, 86]], c.veil, c.veilL, 5);
+  for (const k of [3, 9, 15]) r.fill([[k + 2, 13], [k + 4.6, 13], [k * 0.8 + 3 + s(k * 0.1) * 0.5, 50], [k + 2.4 + s(1.2), 84], [k + s(1.2), 84], [k * 0.8 + 1 + s(k * 0.1) * 0.5, 50]], c.veilL);
+
+  // The couch, on lion's legs.
+  for (const x of [25, 72]) r.fill([[x, 77], [x + 5, 77], [x + 3.4, 85], [x + 5.4, 92], [x - 0.4, 92], [x + 1, 85]], c.wood, c.woodL, 5);
+  r.fill([[22, 48], [26, 47], [29, 60], [30, 77], [24, 77]], c.woodL);
+  r.fill(ellipse(23.4, 48.4, 2.8, 2.8), c.gold);
+  r.fill(rect(23, 73, 56, 5), c.wood, c.woodL, 6);
+  r.fill(rect(24, 74.6, 54, 1.2), c.gold);
+  r.fill([[27, 67.4], [76, 67.4], [79, 70.4], [78, 73.6], [26, 73.6]], c.cushion, c.cushionL, 5);
+
+  // Massenet's grey Angora, asleep in a curl.
+  const purr = wave(f, 1.1) * 0.35;
+  r.fill([[31, 68], [32, 61 - purr], [36, 56.6 - purr], [42, 55.4 - purr], [47, 58 - purr], [49.6, 63], [49.6, 68]], c.cat);
+  r.fill([[38, 56.8 - purr], [42, 55.4 - purr], [47, 58 - purr], [48.4, 61], [43, 58.8 - purr]], c.catL);
+  for (const k of [0, 1, 2]) r.fill([[39 + k * 3, 60 + k * 0.6], [40 + k * 3, 60 + k * 0.6], [41.6 + k * 3, 64.4], [40.8 + k * 3, 64.6]], c.catS);
+  // Its plumed tail comes round to its nose.
+  r.fill([[50.4, 62], [51, 66.4], [47, 69], [39, 69.2], [36.4, 67.6], [40, 66.4], [46, 65.8], [48.6, 62.6]], c.catL);
+  r.fill([[28.4, 60.4], [28.6, 53.6], [32.4, 57.4]], c.catS);
+  r.fill([[33.6, 57.4], [37.6, 54], [37.4, 60.8]], c.catS);
+  r.fill(ellipse(33, 62, 5.6, 4.9), c.cat);
+  r.fill([[28, 63.6], [31.6, 63], [33, 61.8], [34.4, 63], [38.2, 63.6], [36.4, 67], [33, 68], [29.6, 67]], c.catL);
+  r.fill([[29.4, 61.4], [30.4, 62.4], [31.8, 61.6], [30.6, 63.2]], c.hair);
+  r.fill([[34.4, 61.6], [35.8, 62.4], [36.8, 61.4], [35.8, 63.2]], c.hair);
+  r.fill([[32.2, 63.8], [33.9, 63.8], [33, 65]], c.cushionL);
+
+  // Thaïs, chin on her hand, looking out at the light.
+  const b = wave(f, 0.8) * 0.45;
+  // Skirt over her lap, falling to her feet.
+  r.fill([[50, 61], [60, 58], [76, 59], [81, 63], [82, 72], [86, 90], [68, 91], [67, 74], [50, 73]], c.robe, c.robeL, 5);
+  r.fill([[67, 74], [71, 69], [74, 80], [75, 91], [68, 91]], c.robeS);
+  r.fill([[76, 66], [78, 66], [81.6, 90], [78.6, 90]], c.robeS);
+  r.fill([[52, 68], [66, 66], [70, 68], [66, 71], [51, 73]], c.robeS);
+  r.fill([[79, 89.4], [87, 90], [90.6, 92.4], [79, 92.4]], c.skin);
+  r.fill(rect(79, 92, 12, 1.1), c.gold);
+  // Body, leaning a little forward.
+  r.fill([[51, 44 + b], [57, 41 + b], [64, 42 + b], [67, 48 + b], [64.6, 54], [65, 62], [50, 63], [49.6, 52]], c.robeL, c.robe, 6);
+  r.fill([[51, 44 + b], [54, 43 + b], [54, 54], [55, 63], [50, 63], [49.4, 52]], c.robeS);
+  r.fill([[49.8, 57], [65, 55.6], [65.2, 58.2], [49.8, 59.8]], c.gold);
+  // Neck, head in profile, the hair in a braided fall.
+  r.fill([[57, 34 + b], [63, 35 + b], [63.4, 43 + b], [56, 43 + b]], c.skinS);
+  r.fill([[57.4, 23.6 + b], [64.6, 23.4 + b], [66.6, 26.6 + b], [66.7, 28.8 + b], [68.6, 31.4 + b], [67, 32.2 + b], [67.5, 33.6 + b], [66.8, 35 + b], [66.4, 37 + b], [62.6, 38 + b], [58, 35 + b]], c.skin);
+  r.fill([[65.8, 24.4 + b], [62, 19.6 + b], [55.6, 19.8 + b], [51.4, 24.4 + b], [50.4, 33 + b], [49.4, 46 + b], [57.4, 47 + b], [59.4, 37 + b], [60.8, 32 + b], [61, 27.6 + b]], c.hair);
+  r.fill([[51.6, 25.6 + b], [66, 24.2 + b], [66.5, 26 + b], [51, 27.8 + b]], c.gold);
+  for (const k of [0, 1, 2]) r.fill([[50 + k * 2.7, 43.4 + b], [51.8 + k * 2.7, 43.5 + b], [51.6 + k * 2.7, 45 + b], [49.8 + k * 2.7, 44.9 + b]], c.gold);
+  r.fill([[62.8, 29.3 + b], [66, 28.9 + b], [66, 29.7 + b], [63.8, 30.1 + b], [61.6, 29.9 + b]], c.hair);
+  r.fill([[62.6, 27.4 + b], [66, 27.1 + b], [66, 27.6 + b], [62.6, 28 + b]], c.hair);
+  r.fill([[66, 33.6 + b], [67.5, 33.3 + b], [66.8, 34.4 + b], [65.6, 34.2 + b]], c.cushion);
+  r.fill(ellipse(60.9, 34.4 + b, 0.9, 1.6), c.goldL);
+  r.fill([[56, 41 + b], [64, 41 + b], [66, 45 + b], [60, 47 + b], [54.4, 45 + b]], c.gold, c.goldL, 5);
+  r.fill([[55, 43.6 + b], [60, 45.4 + b], [65.2, 43.6 + b], [65.5, 44.6 + b], [60, 46.4 + b], [54.6, 44.6 + b]], c.blue);
+  // The arm that props her chin: elbow on her knee, and the other laid across her lap.
+  r.fill([[54, 47 + b], [58.4, 45.6 + b], [61, 50 + b], [73, 59.4], [72, 63], [68, 63.4], [56, 55 + b]], c.skin);
+  r.fill([[69, 62.6], [73.6, 60], [69.4, 40 + b], [66, 39.6 + b]], c.skin);
+  r.fill([[54, 48 + b], [56.6, 52 + b], [69, 61.8], [68, 63.4], [56, 55 + b]], c.skinS);
+  r.fill([[64.2, 37.4 + b], [68.6, 36.6 + b], [70, 39 + b], [69.4, 42 + b], [66, 42 + b]], c.skin);
+  r.fill([[66, 43 + b], [69.8, 42.4 + b], [70.2, 44.2 + b], [66.5, 44.8 + b]], c.gold);
+
+  // A little table, and the bronze mirror she has put down.
+  r.fill([[97, 78], [99, 78], [96.4, 95], [94.4, 95]], c.wood);
+  r.fill([[113, 78], [115, 78], [117.6, 95], [115.6, 95]], c.wood);
+  r.fill(rect(105, 78, 2, 15), c.wood);
+  r.fill(ellipse(106, 77.6, 13.6, 2.8), c.wood);
+  r.fill(ellipse(106, 76.8, 13.6, 2.6), c.woodL);
+  r.fill([[104.8, 71], [107.2, 71], [107.8, 77.4], [104.2, 77.4]], c.blue);
+  r.fill(ellipse(106, 64.6, 7.4, 7), c.gold);
+  r.fill(ellipse(106, 64.6, 5.9, 5.5), c.goldL, c.dawn, 6);
+  r.fill([[102, 67.6], [107.6, 60], [109.4, 61], [103.8, 69]], c.robeL);
+}
+
+// ---------------------------------------------------------------------------
 
 export const paintings: Painting[] = [
   {
@@ -8430,5 +8623,13 @@ export const paintings: Painting[] = [
     motifs: { flute: [84, 34, 20], melody: [38, 18, 22], piano: [36, 56, 23], score: [135, 54, 15] },
     render: renderConcertinoC,
     look: { light: { at: [33.5, 14], r: 6, color: "#ffe0a0" }, subject: { colors: [concertinoC.c.silver, concertinoC.c.gold, concertinoC.c.goldL] } },
+  },
+  {
+    id: "thais",
+    alt: "A room in ancient Alexandria at dawn: Thaïs, in a white robe, sits thinking on a couch with her chin on her hand and a grey cat asleep behind her, a bronze mirror set aside on a table, while a hooded monk waits on the terrace and the great lighthouse stands across the harbour.",
+    colors: thaisC.colors,
+    motifs: { thais: [64, 46, 24], mirror: [106, 68, 14], monk: [141, 60, 19], city: [126, 36, 18], cat: [40, 62, 14] },
+    render: renderThaisC,
+    look: { light: { at: [104, 50], color: "#ffd0a0" }, subject: { colors: [thaisC.c.robe, thaisC.c.robeL, thaisC.c.skin, thaisC.c.gold, thaisC.c.goldL] } },
   },
 ];

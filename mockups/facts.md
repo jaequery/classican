@@ -1129,3 +1129,18 @@ Painting: a Paris recital hall in 1902, a young woman in a rose gown playing a s
 6. In 1913 Chaminade became the first female composer to receive the Légion d'honneur, France's highest order of merit. *(motif: the piano, where she sits)*
 
 Sources: [Flute Concertino (Chaminade) (Wikipedia)](https://en.wikipedia.org/wiki/Flute_Concertino_(Chaminade)), [Concertino (composition) (Wikipedia)](https://en.wikipedia.org/wiki/Concertino_(composition)), [Kenneth Smith, flute: CD booklet 24156 (PDF)](https://d2ajug1vehh95s.cloudfront.net/24156booklet.pdf), [Cécile Chaminade (Wikipedia)](https://en.wikipedia.org/wiki/C%C3%A9cile_Chaminade), [Chronology (cecilechaminade.org)](https://cecilechaminade.org/chronology/), [Legion of Honour (Wikipedia)](https://en.wikipedia.org/wiki/Legion_of_Honour)
+
+## Thaïs: Méditation · Jules Massenet
+
+Painting: a room in ancient Alexandria at dawn; Thaïs sits thinking on a couch, a grey cat asleep behind her and a bronze mirror set aside on a table, while a monk waits on the terrace and the great lighthouse stands across the harbour.
+
+1. This melody comes from the middle of an opera, but no one sings the tune: a solo violin has it. In the opera house an orchestra plays along, and a hidden choir joins in without words. Here a piano takes their place. *(motif: the thinking woman)*
+2. The opera is set in Egypt in Roman times. Thaïs is the most admired beauty in the city of Alexandria, and a desert monk, Athanaël, comes to persuade her to give up her life of pleasure. *(motif: the lighthouse of Alexandria; "most admired" is our wording for the sources' "famed" and "fabulously beautiful")*
+3. Shortly before this music, Thaïs is alone with her mirror. She begs it to tell her that she will always be beautiful. *(motif: the bronze mirror; her "Mirror Aria" opens the act)*
+4. The music stands for Thaïs thinking it over. When it ends, she has changed her mind, and she tells the monk she will follow him into the desert. *(motif: the monk waiting on the terrace)*
+5. Massenet took his work on the opera to the seaside, along with an enormous grey Angora cat. He remembered it sleeping on the table, almost on top of his pages. *(motif: the cat on the couch; from Massenet's memoirs)*
+6. Critics were cool about the opera in 1894, but violinists fell in love with this piece and often play it as an encore. This recording is an encore too, from a concert in Hong Kong in 2018. *(no motif; the encore and date are in the concert presenter's own description of the video)*
+
+No `story`: the scene around it is told as facts, because the music is one long reflection and no source ties moments in it to events.
+
+Sources: [Méditation (Thaïs) (Wikipedia)](https://en.wikipedia.org/wiki/M%C3%A9ditation_(Tha%C3%AFs)), [Thaïs (opera) (Wikipedia)](https://en.wikipedia.org/wiki/Tha%C3%AFs_(opera)), [Thaïs (Bru Zane Mediabase)](https://www.bruzanemediabase.com/en/exploration/works/thais-gallet-massenet), [Méditation from Thaïs (Hollywood Bowl)](https://www.hollywoodbowl.com/musicdb/pieces/2323/meditation-from-thais), [Massenet's 'Meditation' (Composers Datebook)](https://www.yourclassical.org/episode/2026/03/16/composers-datebook-jules-massenet), [Massenet, My Recollections (Project Gutenberg)](https://www.gutenberg.org/files/36728/36728-h/36728-h.htm), [16 mars 1894 : Thaïs ne séduit pas (Forum Opéra)](https://www.forumopera.com/zapping/16-mars-1894-thais-ne-seduit-pas/), [Premiere Performances of Hong Kong (YouTube)](https://www.youtube.com/watch?v=lOpS92NkhXU)

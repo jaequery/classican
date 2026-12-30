@@ -437,6 +437,14 @@ const composers = {
     money: "After her father died in 1887 she had to live by her music, publishing short piano pieces and songs and promoting them on long concert tours.",
     also: "Her father would not let her enter the Paris Conservatoire, so its teachers taught her privately. As a child she wrote pieces for her cats, dogs and dolls.",
   },
+  "Jules Massenet": {
+    born: 1842,
+    died: 1912,
+    birthplace: "Montaud, now part of Saint-Étienne, France",
+    origin: "French",
+    money: "Son of a prosperous ironmonger. When the family’s money ran short he supported himself as a student by teaching piano and playing percussion in theatre orchestras; later he was France’s leading opera composer.",
+    also: "He rose early and composed from four in the morning until midday. Shy of attention, in later life he preferred to stay away from his own first nights.",
+  },
 } satisfies Record<string, Composer>;
 
 export type ComposerName = keyof typeof composers;
@@ -2815,6 +2823,31 @@ export const site: Site = {
         { text: "It was first written for flute and piano, as you hear it here. Chaminade then arranged it for orchestra, for a London concert by her friend, the flautist Marguerite de Forest Anderson.", motif: "piano" },
         { text: "It opens with a broad, singing tune. Later the piano falls silent and the flute plays a showy solo, called a cadenza, before that tune comes back.", motif: "melody" },
         { text: "In 1913 Chaminade became the first female composer to receive the Légion d’honneur, France’s highest order of merit.", motif: "piano" },
+      ],
+    },
+    {
+      title: "Thaïs: Méditation",
+      composer: "Jules Massenet",
+      performer: "Bomsori Kim, violin, and Pallavi Mahidhara, piano (via Premiere Performances of Hong Kong, CC BY 3.0)",
+      source: "https://commons.wikimedia.org/wiki/File:Meditation_from_Thais_-_Bomsori_Kim.opus",
+      ogg: "https://upload.wikimedia.org/wikipedia/commons/f/ff/Meditation_from_Thais_-_Bomsori_Kim.opus",
+      mp3: "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/ff/Meditation_from_Thais_-_Bomsori_Kim.opus/Meditation_from_Thais_-_Bomsori_Kim.opus.mp3",
+      painting: "thais",
+      details: {
+        year: "1892, revised 1893, first performed 1894",
+        composedYear: 1892,
+        approximate: true,
+        place: "Paris and the seaside, France",
+        instruments: "Solo violin, orchestra and offstage choir; played here on violin and piano",
+        reception: "Thaïs opened at the Paris Opera on 16 March 1894. Critics were unkind, though the public was more forgiving, and the opera took years to win a wide following. The Méditation became one of the great violin encores.",
+      },
+      facts: [
+        { text: "This melody comes from the middle of an opera, but no one sings the tune: a solo violin has it. In the opera house an orchestra plays along, and a hidden choir joins in without words. Here a piano takes their place.", motif: "thais" },
+        { text: "The opera is set in Egypt in Roman times. Thaïs is the most admired beauty in the city of Alexandria, and a desert monk, Athanaël, comes to persuade her to give up her life of pleasure.", motif: "city" },
+        { text: "Shortly before this music, Thaïs is alone with her mirror. She begs it to tell her that she will always be beautiful.", motif: "mirror" },
+        { text: "The music stands for Thaïs thinking it over. When it ends, she has changed her mind, and she tells the monk she will follow him into the desert.", motif: "monk" },
+        { text: "Massenet took his work on the opera to the seaside, along with an enormous grey Angora cat. He remembered it sleeping on the table, almost on top of his pages.", motif: "cat" },
+        { text: "Critics were cool about the opera in 1894, but violinists fell in love with this piece and often play it as an encore. This recording is an encore too, from a concert in Hong Kong in 2018." },
       ],
     },
   ],
