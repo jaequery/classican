@@ -127,7 +127,8 @@ export type PaintingId =
   | "raindrop"
   | "liebestraum"
   | "moscow-bells"
-  | "arabesque";
+  | "arabesque"
+  | "concertino";
 
 /**
  * How the painted renderer lights a picture and makes it follow the music. Every field is
@@ -7451,6 +7452,162 @@ function renderArabesqueC(r: Raster, f: Frame) {
 }
 
 // ---------------------------------------------------------------------------
+// 97. Flute Concertino: a flautist in a Paris hall in 1902, Chaminade at the piano, the tune a ribbon of gold
+// ---------------------------------------------------------------------------
+
+const concertinoC = palette({
+  w0: "#16323c",
+  w1: "#21474f",
+  w2: "#2f5f62",
+  fl0: "#6a4428",
+  fl1: "#8a5e36",
+  fl2: "#a87a48",
+  gilt: "#c89c48",
+  giltD: "#8a6428",
+  sky: "#e8a888",
+  skyL: "#f6d2a4",
+  roof: "#4a4c64",
+  piano: "#1a1214",
+  pianoL: "#48302c",
+  ivory: "#f0e8d4",
+  gown: "#eab8b4",
+  gownS: "#c88a90",
+  gownL: "#fae2d8",
+  lace: "#fff4e6",
+  skin: "#f2cfb0",
+  skinS: "#cc9880",
+  hair: "#6e3a20",
+  hairL: "#9c5c30",
+  silver: "#f4f8fc",
+  silverD: "#8494a4",
+  plum: "#5a2c50",
+  plumL: "#844a72",
+  dark: "#2c1c1c",
+  gold: "#f6cc60",
+  goldL: "#fff0b0",
+  lamp: "#fff2c8",
+  paper: "#f8f0dc",
+  ink: "#4a3a34",
+});
+const concertinoWallC = fracture(970, [[concertinoC.c.w0, concertinoC.c.w1], [concertinoC.c.w1, concertinoC.c.w2], [concertinoC.c.w1, concertinoC.c.w0]], 4, [-8, -8, 168, 74]);
+const concertinoFloorC = fracture(971, [[concertinoC.c.fl0, concertinoC.c.fl1], [concertinoC.c.fl1, concertinoC.c.fl2], [concertinoC.c.fl0, concertinoC.c.fl0]], 3, [-8, 74, 168, 108]);
+
+// The melody's path: out of the end of the flute, once round the lamp, and away over her head.
+const concertinoPath: Pt[] = [[62, 33], [50, 31], [38, 29], [25, 25], [19, 15], [24, 5.5], [36, 3], [50, 7], [63, 14], [76, 13.5], [88, 6]];
+
+/** The point `u` (0 to 1) of the way along the melody, on a smooth curve through its path. */
+function concertinoTune(u: number, f: Frame): Pt {
+  const last = concertinoPath.length - 1;
+  const i = Math.min(last - 1, Math.floor(u * last));
+  const t = u * last - i;
+  const at = (k: number) => concertinoPath[Math.max(0, Math.min(last, k))];
+  const mix = (d: 0 | 1) => {
+    const [p, q, s, e] = [at(i - 1)[d], at(i)[d], at(i + 1)[d], at(i + 2)[d]];
+    return q + 0.5 * t * (s - p + t * (2 * p - 5 * q + 4 * s - e + t * (3 * (q - s) + e - p)));
+  };
+  return [mix(0), mix(1) + wave(f, 0.7, u * 7) * 1.1 * u];
+}
+
+function renderConcertinoC(r: Raster, f: Frame) {
+  const { c } = concertinoC;
+  paintPlanes(r, concertinoWallC, f);
+  paintPlanes(r, concertinoFloorC, f);
+  r.fill(rect(-8, 71, 176, 3), c.giltD);
+  r.line(0, 71, 159, 71, c.gilt);
+
+  // A tall window onto a July evening over the roofs of Paris.
+  r.fill([...ellipse(140, 24, 17, 18, Math.PI, Math.PI * 2, 18), [157, 71], [123, 71]], c.gilt, c.giltD, 4);
+  r.fill([...ellipse(140, 24, 15, 16, Math.PI, Math.PI * 2, 18), [155, 69], [125, 69]], c.skyL, c.sky, 6);
+  r.fill([[125, 69], [125, 54], [129, 51], [133, 54], [133, 50], [135, 50], [135, 55], [141, 50], [147, 54], [147, 47], [149, 47], [149, 52], [155, 50], [155, 69]], c.roof);
+  r.fill(rect(139, 8, 1.6, 61), c.gilt);
+  r.fill(rect(125, 34, 30, 1.6), c.gilt);
+
+  // A round lamp on a gilt bracket, high on the wall.
+  r.line(33, 0, 33, 8, c.gilt);
+  r.fill(ellipse(33.5, 14, 6, 6), c.lamp);
+
+  // The piano, its long side towards us, and the composer at the keys.
+  r.fill([[33, 58], [84, 54], [92, 58], [92, 66], [33, 69]], c.piano, c.pianoL, 2);
+  r.fill([[33, 57], [84, 53], [93, 57], [38, 60]], c.pianoL);
+  r.fill([[42, 57], [54, 56], [51, 44], [40, 45]], c.paper);
+  for (let k = 0; k < 3; k++) r.line(42, 48 + k * 3, 50 + k * 0.6, 47.4 + k * 3, c.ink);
+  r.fill(rect(27, 62, 12, 2), c.ivory);
+  r.fill(rect(27, 64, 12, 4), c.piano);
+  for (const x of [38, 86]) r.fill([[x, 66], [x + 4, 66], [x + 2.6, 92], [x + 1.4, 92]], c.piano);
+  const lean = wave(f, 0.6) * 0.8;
+  r.fill([[8, 74], [22, 74], [28, 80], [30, 94], [2, 94], [4, 84]], c.plum, c.plumL, 4);
+  r.fill([[10, 76], [9 + lean, 58], [12 + lean, 50], [18 + lean, 49], [21 + lean, 56], [20, 76]], c.plum, c.plumL, 6);
+  r.fill([[14 + lean, 52], [19 + lean, 53], [22, 60], [30, 59.5], [30, 62.5], [20, 64]], c.plumL);
+  r.fill(ellipse(31, 61, 2, 1.3), c.skin);
+  r.fill(rect(13.6 + lean, 46, 3.4, 4), c.lace);
+  r.fill(ellipse(16.5 + lean, 42, 3.8, 4.6), c.skin);
+  r.fill([[20 + lean, 41], [21.2 + lean, 43], [19.6 + lean, 43.6]], c.skin);
+  r.fill(ellipse(14.4 + lean, 39.4, 4.8, 4.2), c.dark);
+  r.fill(ellipse(11.6 + lean, 37, 2.6, 2.4), c.dark);
+
+  // The melody: a ribbon of gold that swells as it leaves the flute and thins away, notes riding on it.
+  const over: Pt[] = [];
+  const under: Pt[] = [];
+  for (let k = 0; k <= 60; k++) {
+    const u = k / 60;
+    const [x, y] = concertinoTune(u, f);
+    const [px, py] = concertinoTune(Math.max(0, u - 0.01), f);
+    const [qx, qy] = concertinoTune(Math.min(1, u + 0.01), f);
+    const d = Math.hypot(qx - px, qy - py) || 1;
+    const w = 0.35 + Math.sin(Math.PI * Math.min(1, u * 1.02)) * 1.25;
+    over.push([x + ((qy - py) / d) * w, y - ((qx - px) / d) * w]);
+    under.unshift([x - ((qy - py) / d) * w, y + ((qx - px) / d) * w]);
+  }
+  r.fill([...over, ...under], c.gold);
+  [0.09, 0.2, 0.31, 0.71, 0.81, 0.91].forEach((u, i) => {
+    const [x, y] = concertinoTune(u, f);
+    const bob = wave(f, 1.1, i * 1.3) * 0.5;
+    r.fill(ellipse(x, y - 2.6 + bob, 1.9, 1.4), c.goldL);
+    r.fill(rect(x + 1.1, y - 9 + bob, 0.8, 6.4), c.goldL);
+  });
+
+  // The music stand, with the part open on it.
+  r.fill(rect(134, 60, 1.6, 32), c.dark);
+  r.fill([[127, 95], [134, 88], [136, 88], [143, 95], [141, 95], [135, 90], [129, 95]], c.dark);
+  r.fill([[122, 46], [135, 49], [148, 46], [148, 62], [135, 65], [122, 62]], c.dark);
+  r.fill([[123.5, 44], [135, 47.5], [135, 62.5], [123.5, 59.5]], c.paper);
+  r.fill([[135, 47.5], [146.5, 44], [146.5, 59.5], [135, 62.5]], c.lace);
+  for (let k = 0; k < 4; k++) {
+    r.line(125, 47.6 + k * 3, 133, 50 + k * 3, c.ink);
+    r.line(136, 50 + k * 3, 144, 47.6 + k * 3, c.ink);
+  }
+
+  // The flautist: a rose gown of 1902 with a train, hair piled high, the silver flute at her lips.
+  const b = wave(f, 0.9) * 0.5;
+  r.fill([[97, 58], [107, 58], [110, 70], [115, 82], [128, 93], [126, 96], [84, 96], [89, 82], [94, 68]], c.gown, c.gownS, 4);
+  r.fill([[99, 60], [102, 60], [101, 78], [96, 95], [89, 95], [95, 78]], c.gownL);
+  r.fill([[106, 62], [110, 76], [122, 95], [113, 95], [107, 78]], c.gownS);
+  r.fill([[84, 94], [127, 93], [130, 97], [82, 97]], c.lace);
+  r.fill([[93, 39 + b], [111, 39 + b], [111, 46 + b], [107, 58], [97, 58], [93, 47 + b]], c.gown, c.gownL, 5);
+  r.fill(rect(97, 57, 10, 2.4), c.plum);
+  r.fill([[98, 34 + b], [106, 34 + b], [108, 41 + b], [102, 45 + b], [96, 41 + b]], c.lace);
+  // Her left arm reaches across to the near keys, her right arm out to the far ones.
+  r.fill([[111, 46 + b], [107, 51 + b], [102, 51 + b], [88.6, 37 + b], [92, 34.6 + b], [104, 43 + b]], c.gownS);
+  r.fill(ellipse(108.4, 43.4 + b, 4.4, 5), c.gown, c.gownL, 4);
+  r.fill([[97, 39 + b], [93, 38 + b], [84, 46 + b], [81, 51 + b], [84, 54 + b], [88, 52 + b], [97, 46 + b]], c.gownL, c.gown, 5);
+  r.fill([[81, 51 + b], [85, 52 + b], [80, 36 + b], [76, 36 + b]], c.gown, c.gownS, 3);
+  r.fill(rect(98.6, 32 + b, 5.4, 6), c.skinS);
+  r.fill(ellipse(100.6, 27.6 + b, 5, 6.2), c.skin);
+  r.fill(ellipse(102.6, 21.6 + b, 7.4, 4.8), c.hair, c.hairL, 5);
+  r.fill(ellipse(106, 26 + b, 2.8, 5), c.hair);
+  r.fill(ellipse(104, 17 + b, 3.6, 2.8), c.hair, c.hairL, 5);
+  r.fill([[96.4, 26.6 + b], [97.4, 27.3 + b], [98.6, 26.8 + b], [97.4, 27.9 + b]], c.hair);
+  r.fill([[100.4, 26.8 + b], [101.8, 27.3 + b], [103, 26.4 + b], [101.8, 28 + b]], c.hair);
+  r.fill(ellipse(102.6, 29.4 + b, 1.1, 0.8), c.gown);
+  // The flute, and her fingers on it.
+  r.fill([[101.4, 30 + b], [101.4, 32 + b], [62, 34.4 + b], [62, 32.2 + b]], c.silver);
+  r.line(63, 34.4 + b, 101, 32 + b, c.silverD);
+  for (let k = 0; k < 7; k++) r.fill(ellipse(69 + k * 3.2, 32.2 - k * 0.2 + b, 0.9, 0.9, 0, Math.PI * 2, 8), c.silverD);
+  r.fill(ellipse(78, 35 + b, 3, 1.8), c.skin);
+  r.fill(ellipse(90.6, 34.6 + b, 2.8, 1.8), c.skin);
+}
+
+// ---------------------------------------------------------------------------
 
 export const paintings: Painting[] = [
   {
@@ -8265,5 +8422,13 @@ export const paintings: Painting[] = [
     motifs: { vine: [30, 40, 22], piano: [80, 78, 24], window: [104, 40, 20] },
     render: renderArabesqueC,
     look: { light: { at: [104, 40], color: "#fff8e8", strength: 0.8 }, subject: { colors: [arabesqueC.c.vine, arabesqueC.c.vineL, arabesqueC.c.bud] } },
+  },
+  {
+    id: "concertino",
+    alt: "A Paris recital hall in 1902: a young woman in a rose gown plays a silver flute, its melody curling away as a golden ribbon of notes round a glowing lamp, while the composer accompanies her at the piano and the music stands open before a window onto evening rooftops.",
+    colors: concertinoC.colors,
+    motifs: { flute: [84, 34, 20], melody: [38, 18, 22], piano: [36, 56, 23], score: [135, 54, 15] },
+    render: renderConcertinoC,
+    look: { light: { at: [33.5, 14], r: 6, color: "#ffe0a0" }, subject: { colors: [concertinoC.c.silver, concertinoC.c.gold, concertinoC.c.goldL] } },
   },
 ];

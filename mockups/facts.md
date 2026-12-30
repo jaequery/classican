@@ -1116,3 +1116,16 @@ Painting: a pale green room, an arched window onto a morning sky, Art Nouveau vi
 5. It appears in the 2001 Japanese film All About Lily Chou-Chou.
 
 Sources: [Deux arabesques (Wikipedia)](https://en.wikipedia.org/wiki/Deux_arabesques)
+
+## Flute Concertino in D major, Op. 107 · Cécile Chaminade
+
+Painting: a Paris recital hall in 1902, a young woman in a rose gown playing a silver flute, the melody a golden ribbon curling round a lamp, the composer at the piano and the score on a stand by the window.
+
+1. A concertino is a "little concerto": a short showpiece for one star player. Here the star is the flute. *(motif: the flute)*
+2. The Paris Conservatoire asked for it in 1902 as an exam piece for its flute students. Chaminade is said to be the first woman to write one for that yearly contest. *(motif: the score; the first-woman claim is the CD booklet's)*
+3. It is dedicated to Paul Taffanel, a celebrated flautist who taught at the Conservatoire. *(motif: the score)*
+4. It was first written for flute and piano, as you hear it here. Chaminade then arranged it for orchestra, for a London concert by her friend, the flautist Marguerite de Forest Anderson. *(motif: the piano; the chronology instead describes the commission as for flute and orchestra)*
+5. It opens with a broad, singing tune. Later the piano falls silent and the flute plays a showy solo, called a cadenza, before that tune comes back. *(motif: the melody; in this recording the unaccompanied flute shows in the spectrum from about 5:40 to 6:40)*
+6. In 1913 Chaminade became the first female composer to receive the Légion d'honneur, France's highest order of merit. *(motif: the piano, where she sits)*
+
+Sources: [Flute Concertino (Chaminade) (Wikipedia)](https://en.wikipedia.org/wiki/Flute_Concertino_(Chaminade)), [Concertino (composition) (Wikipedia)](https://en.wikipedia.org/wiki/Concertino_(composition)), [Kenneth Smith, flute: CD booklet 24156 (PDF)](https://d2ajug1vehh95s.cloudfront.net/24156booklet.pdf), [Cécile Chaminade (Wikipedia)](https://en.wikipedia.org/wiki/C%C3%A9cile_Chaminade), [Chronology (cecilechaminade.org)](https://cecilechaminade.org/chronology/), [Legion of Honour (Wikipedia)](https://en.wikipedia.org/wiki/Legion_of_Honour)
