@@ -1038,6 +1038,16 @@ Sources: [Deux arabesques (Wikipedia)](https://en.wikipedia.org/wiki/Deux_arabes
 
 Sources: [Flute Concertino (Chaminade) (Wikipedia)](https://en.wikipedia.org/wiki/Flute_Concertino_(Chaminade)), [Cécile Chaminade (Wikipedia)](https://en.wikipedia.org/wiki/C%C3%A9cile_Chaminade), [Chronology (cecilechaminade.org)](https://cecilechaminade.org/chronology/)
 
+### 98. Thaïs: Méditation · Jules Massenet
+
+- **Year:** 1892, revised 1893, first performed 1894 · `composedYear: 1892`, `approximate: true`. Massenet began the opera in March 1892, finished the piano score that July and orchestrated it until the autumn; a version adapted for the Paris Opera was ready in autumn 1893. No source dates the Méditation separately.
+- **Age:** about 50. He turned 50 on 12 May 1892, in the middle of the work.
+- **Place:** Paris and the seaside, France. He began it at home in Paris, and his memoirs describe working on it on a veranda by the sea.
+- **Instruments:** Solo violin, orchestra and offstage choir; violin and piano in this recording
+- **Reception:** Premiered at the Palais Garnier on 16 March 1894. Forum Opéra quotes harsh reviews and says the public was "plus indulgent que la critique"; Bru Zane calls it a public success with poor reviews; Wikipedia says "moderately received", with wider popularity only from the first revival. The Méditation is "considered to be one of the great encore pieces".
+
+Sources: [16 mars 1894 : Thaïs ne séduit pas (Forum Opéra)](https://www.forumopera.com/zapping/16-mars-1894-thais-ne-seduit-pas/), [Thaïs (Bru Zane Mediabase)](https://www.bruzanemediabase.com/en/exploration/works/thais-gallet-massenet), [Méditation (Thaïs) (Wikipedia)](https://en.wikipedia.org/wiki/M%C3%A9ditation_(Tha%C3%AFs)), [Thaïs (opera) (Wikipedia)](https://en.wikipedia.org/wiki/Tha%C3%AFs_(opera)), [Jules Massenet (Wikipedia)](https://en.wikipedia.org/wiki/Jules_Massenet), [Massenet, My Recollections (Project Gutenberg)](https://www.gutenberg.org/files/36728/36728-h/36728-h.htm)
+
 ## Composers
 
 ### Erik Satie
@@ -1353,3 +1363,11 @@ Sources: [Maurice Ravel (Wikipedia)](https://en.wikipedia.org/wiki/Maurice_Ravel
 - **Also:** Her father forbade her to attend the Conservatoire, so she studied privately with its teachers. As a child she composed pieces for her cats, dogs and dolls.
 
 Sources: [Cécile Chaminade (Wikipedia)](https://en.wikipedia.org/wiki/C%C3%A9cile_Chaminade), [Chaminade (MIT OpenCourseWare, 21M.410, PDF)](https://ocw.mit.edu/courses/21m-410-vocal-repertoire-and-performance-women-composers-spring-2007/4fc94fcbb3f2ec4d769f6e5f4185e563_es_judd_chaminad.pdf)
+
+### Jules Massenet
+
+- **Born:** 1842, Montaud, now part of Saint-Étienne, France · **Died:** 1912
+- **Money:** His father was "a prosperous ironmonger". When the family's finances "were no longer comfortable" he "took private piano students and played as a percussionist in theatre orchestras". He became "the leading composer of opera in France in the late 19th and early 20th centuries".
+- **Also:** He composed "from four o'clock in the morning until midday, a practice he maintained all his life", and "in later life he preferred not to attend his own first nights".
+
+Sources: [Jules Massenet (Wikipedia)](https://en.wikipedia.org/wiki/Jules_Massenet)

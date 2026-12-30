@@ -1129,3 +1129,18 @@ Painting: a Paris recital hall in 1902, a young woman in a rose gown playing a s
 6. In 1913 Chaminade became the first female composer to receive the Légion d'honneur, France's highest order of merit. *(motif: the piano, where she sits)*
 
 Sources: [Flute Concertino (Chaminade) (Wikipedia)](https://en.wikipedia.org/wiki/Flute_Concertino_(Chaminade)), [Concertino (composition) (Wikipedia)](https://en.wikipedia.org/wiki/Concertino_(composition)), [Kenneth Smith, flute: CD booklet 24156 (PDF)](https://d2ajug1vehh95s.cloudfront.net/24156booklet.pdf), [Cécile Chaminade (Wikipedia)](https://en.wikipedia.org/wiki/C%C3%A9cile_Chaminade), [Chronology (cecilechaminade.org)](https://cecilechaminade.org/chronology/), [Legion of Honour (Wikipedia)](https://en.wikipedia.org/wiki/Legion_of_Honour)
+
+## Thaïs: Méditation · Jules Massenet
+
+Painting: a room in ancient Alexandria at dawn; Thaïs sits thinking on a couch, a grey cat asleep behind her and a bronze mirror set aside on a table, while a monk waits on the terrace and the great lighthouse stands across the harbour.
+
+1. This comes from an opera, but the tune belongs to a solo violin. In the opera house an orchestra and a hidden choir join in; here a piano takes their place. *(motif: the thinking woman)*
+2. The opera is set in Roman Egypt. Thaïs is a famous beauty in Alexandria, and a desert monk comes to persuade her to give up her life of pleasure. *(motif: the lighthouse of Alexandria)*
+3. Shortly before this music, Thaïs begs her mirror to tell her that she will always be beautiful. *(motif: the bronze mirror; her "Mirror Aria" opens the act)*
+4. The music is Thaïs thinking it over. When it ends she has changed her mind, and she agrees to follow the monk into the desert. *(motif: the monk waiting on the terrace)*
+5. Massenet worked on the opera by the sea, with an enormous grey Angora cat that slept on the table, almost on top of his pages. *(motif: the cat on the couch; from Massenet's memoirs)*
+6. Violinists love to play this as an encore, the extra piece at the end of a concert. This recording is one, from Hong Kong in 2018. *(no motif; the encore and date are in the concert presenter's own description of the video)*
+
+No `story`: the scene around it is told as facts, because the music is one long reflection and no source ties moments in it to events.
+
+Sources: [Méditation (Thaïs) (Wikipedia)](https://en.wikipedia.org/wiki/M%C3%A9ditation_(Tha%C3%AFs)), [Thaïs (opera) (Wikipedia)](https://en.wikipedia.org/wiki/Tha%C3%AFs_(opera)), [Thaïs (Bru Zane Mediabase)](https://www.bruzanemediabase.com/en/exploration/works/thais-gallet-massenet), [Méditation from Thaïs (Hollywood Bowl)](https://www.hollywoodbowl.com/musicdb/pieces/2323/meditation-from-thais), [Massenet's 'Meditation' (Composers Datebook)](https://www.yourclassical.org/episode/2026/03/16/composers-datebook-jules-massenet), [Massenet, My Recollections (Project Gutenberg)](https://www.gutenberg.org/files/36728/36728-h/36728-h.htm), [16 mars 1894 : Thaïs ne séduit pas (Forum Opéra)](https://www.forumopera.com/zapping/16-mars-1894-thais-ne-seduit-pas/), [Premiere Performances of Hong Kong (YouTube)](https://www.youtube.com/watch?v=lOpS92NkhXU)
