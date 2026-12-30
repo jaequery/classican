@@ -1134,12 +1134,12 @@ Sources: [Flute Concertino (Chaminade) (Wikipedia)](https://en.wikipedia.org/wik
 
 Painting: a room in ancient Alexandria at dawn; Thaïs sits thinking on a couch, a grey cat asleep behind her and a bronze mirror set aside on a table, while a monk waits on the terrace and the great lighthouse stands across the harbour.
 
-1. This melody comes from the middle of an opera, but no one sings the tune: a solo violin has it. In the opera house an orchestra plays along, and a hidden choir joins in without words. Here a piano takes their place. *(motif: the thinking woman)*
-2. The opera is set in Egypt in Roman times. Thaïs is the most admired beauty in the city of Alexandria, and a desert monk, Athanaël, comes to persuade her to give up her life of pleasure. *(motif: the lighthouse of Alexandria; "most admired" is our wording for the sources' "famed" and "fabulously beautiful")*
-3. Shortly before this music, Thaïs is alone with her mirror. She begs it to tell her that she will always be beautiful. *(motif: the bronze mirror; her "Mirror Aria" opens the act)*
-4. The music stands for Thaïs thinking it over. When it ends, she has changed her mind, and she tells the monk she will follow him into the desert. *(motif: the monk waiting on the terrace)*
-5. Massenet took his work on the opera to the seaside, along with an enormous grey Angora cat. He remembered it sleeping on the table, almost on top of his pages. *(motif: the cat on the couch; from Massenet's memoirs)*
-6. Critics were cool about the opera in 1894, but violinists fell in love with this piece and often play it as an encore. This recording is an encore too, from a concert in Hong Kong in 2018. *(no motif; the encore and date are in the concert presenter's own description of the video)*
+1. This comes from an opera, but the tune belongs to a solo violin. In the opera house an orchestra and a hidden choir join in; here a piano takes their place. *(motif: the thinking woman)*
+2. The opera is set in Roman Egypt. Thaïs is a famous beauty in Alexandria, and a desert monk comes to persuade her to give up her life of pleasure. *(motif: the lighthouse of Alexandria)*
+3. Shortly before this music, Thaïs begs her mirror to tell her that she will always be beautiful. *(motif: the bronze mirror; her "Mirror Aria" opens the act)*
+4. The music is Thaïs thinking it over. When it ends she has changed her mind, and she agrees to follow the monk into the desert. *(motif: the monk waiting on the terrace)*
+5. Massenet worked on the opera by the sea, with an enormous grey Angora cat that slept on the table, almost on top of his pages. *(motif: the cat on the couch; from Massenet's memoirs)*
+6. Violinists love to play this as an encore, the extra piece at the end of a concert. This recording is one, from Hong Kong in 2018. *(no motif; the encore and date are in the concert presenter's own description of the video)*
 
 No `story`: the scene around it is told as facts, because the music is one long reflection and no source ties moments in it to events.
 
