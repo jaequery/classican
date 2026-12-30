@@ -1028,6 +1028,16 @@ Sources: [Prelude in C-sharp minor (Rachmaninoff) (Wikipedia)](https://en.wikipe
 
 Sources: [Deux arabesques (Wikipedia)](https://en.wikipedia.org/wiki/Deux_arabesques), [Claude Debussy (Wikipedia)](https://en.wikipedia.org/wiki/Claude_Debussy)
 
+### 97. Flute Concertino in D major, Op. 107 · Cécile Chaminade
+
+- **Year:** 1902 · `composedYear: 1902`, `approximate: true`
+- **Age:** about 45. She turned 45 on 8 August 1902, and the sources do not say in which month she finished it.
+- **Place:** France, probably at home in Le Vésinet, near Paris. No source says where she wrote it; Le Vésinet was the family home from 1887, and she began spending winters at Tamaris in 1902.
+- **Instruments:** Flute and piano, as recorded here; later arranged for flute and orchestra
+- **Reception:** Commissioned by the Paris Conservatoire for its 1902 flute exam and orchestrated "not long after" for a London concert. It "remains a standard and popular part of the flute repertoire" and "is her most popular piece today".
+
+Sources: [Flute Concertino (Chaminade) (Wikipedia)](https://en.wikipedia.org/wiki/Flute_Concertino_(Chaminade)), [Cécile Chaminade (Wikipedia)](https://en.wikipedia.org/wiki/C%C3%A9cile_Chaminade), [Chronology (cecilechaminade.org)](https://cecilechaminade.org/chronology/)
+
 ## Composers
 
 ### Erik Satie
@@ -1335,3 +1345,11 @@ Sources: [Gustav Holst (Wikipedia)](https://en.wikipedia.org/wiki/Gustav_Holst)
 - **Also:** He made five attempts at the Prix de Rome, the last causing a national scandal in 1905, and declined the Légion d'honneur in 1920.
 
 Sources: [Maurice Ravel (Wikipedia)](https://en.wikipedia.org/wiki/Maurice_Ravel)
+
+### Cécile Chaminade
+
+- **Born:** 1857, Batignolles, then a village outside Paris, France · **Died:** 1944
+- **Money:** Her father's death in 1887 made it "a necessity for Chaminade to make a living from publishing her music": mainly character pieces and songs, promoted "through extensive concert tours".
+- **Also:** Her father forbade her to attend the Conservatoire, so she studied privately with its teachers. As a child she composed pieces for her cats, dogs and dolls.
+
+Sources: [Cécile Chaminade (Wikipedia)](https://en.wikipedia.org/wiki/C%C3%A9cile_Chaminade), [Chaminade (MIT OpenCourseWare, 21M.410, PDF)](https://ocw.mit.edu/courses/21m-410-vocal-repertoire-and-performance-women-composers-spring-2007/4fc94fcbb3f2ec4d769f6e5f4185e563_es_judd_chaminad.pdf)

@@ -429,6 +429,14 @@ const composers = {
     money: "Grew up comfortably, his father a successful engineer and inventor, and was known for his indifference to money; commissions came from Diaghilev, Ida Rubinstein and Paul Wittgenstein.",
     also: "Failed to win the Prix de Rome in five attempts, a scandal in 1905, and declined the Légion d’honneur in 1920.",
   },
+  "Cécile Chaminade": {
+    born: 1857,
+    died: 1944,
+    birthplace: "Batignolles, now part of Paris, France",
+    origin: "French",
+    money: "After her father died in 1887 she had to live by her music, publishing short piano pieces and songs and promoting them on long concert tours.",
+    also: "Her father would not let her enter the Paris Conservatoire, so its teachers taught her privately. As a child she wrote pieces for her cats, dogs and dolls.",
+  },
 } satisfies Record<string, Composer>;
 
 export type ComposerName = keyof typeof composers;
@@ -2782,6 +2790,31 @@ export const site: Site = {
         { text: "This first one is in E major and marked Andantino con moto, “a little slowly, with motion”.", motif: "piano" },
         { text: "The left hand has an E major arpeggio, while the right hand’s tune winds downward on a pentatonic scale.", motif: "piano" },
         { text: "It appears in the 2001 Japanese film All About Lily Chou-Chou." },
+      ],
+    },
+    {
+      title: "Flute Concertino in D major, Op. 107",
+      composer: "Cécile Chaminade",
+      performer: "Alex Murray, flute, and Martha Goldstein, piano (via Pandora Music, CC BY-SA 2.0)",
+      source: "https://commons.wikimedia.org/wiki/File:Chaminade_-_Concertino.ogg",
+      ogg: "https://upload.wikimedia.org/wikipedia/commons/b/bb/Chaminade_-_Concertino.ogg",
+      mp3: "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/bb/Chaminade_-_Concertino.ogg/Chaminade_-_Concertino.ogg.mp3",
+      painting: "concertino",
+      details: {
+        year: "1902",
+        composedYear: 1902,
+        approximate: true,
+        place: "France, probably at home in Le Vésinet, near Paris",
+        instruments: "Flute and piano; later arranged for flute and orchestra",
+        reception: "The Paris Conservatoire set it as its flute exam piece in 1902, and Chaminade soon orchestrated it for a concert in London. Flautists have played it ever since, and it is her most popular piece today.",
+      },
+      facts: [
+        { text: "A concertino is a “little concerto”: a short showpiece for one star player. Here the star is the flute.", motif: "flute" },
+        { text: "The Paris Conservatoire asked for it in 1902 as an exam piece for its flute students. Chaminade is said to be the first woman to write one for that yearly contest.", motif: "score" },
+        { text: "It is dedicated to Paul Taffanel, a celebrated flautist who taught at the Conservatoire.", motif: "score" },
+        { text: "It was first written for flute and piano, as you hear it here. Chaminade then arranged it for orchestra, for a London concert by her friend, the flautist Marguerite de Forest Anderson.", motif: "piano" },
+        { text: "It opens with a broad, singing tune. Later the piano falls silent and the flute plays a showy solo, called a cadenza, before that tune comes back.", motif: "melody" },
+        { text: "In 1913 Chaminade became the first female composer to receive the Légion d’honneur, France’s highest order of merit.", motif: "piano" },
       ],
     },
   ],
