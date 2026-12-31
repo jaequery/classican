@@ -1048,6 +1048,16 @@ Sources: [Flute Concertino (Chaminade) (Wikipedia)](https://en.wikipedia.org/wik
 
 Sources: [16 mars 1894 : Thaïs ne séduit pas (Forum Opéra)](https://www.forumopera.com/zapping/16-mars-1894-thais-ne-seduit-pas/), [Thaïs (Bru Zane Mediabase)](https://www.bruzanemediabase.com/en/exploration/works/thais-gallet-massenet), [Méditation (Thaïs) (Wikipedia)](https://en.wikipedia.org/wiki/M%C3%A9ditation_(Tha%C3%AFs)), [Thaïs (opera) (Wikipedia)](https://en.wikipedia.org/wiki/Tha%C3%AFs_(opera)), [Jules Massenet (Wikipedia)](https://en.wikipedia.org/wiki/Jules_Massenet), [Massenet, My Recollections (Project Gutenberg)](https://www.gutenberg.org/files/36728/36728-h/36728-h.htm)
 
+### 99. Viola Concerto in G major: Allegro · Georg Philipp Telemann
+
+- **Year:** c. 1716–21 · `composedYear: 1718`, `approximate: true`. Hirschmann's preface to the 2002 Bärenreiter score, quoted by Doña, says "probably originated between 1716 and 1721 while Telemann was in Frankfurt". The Brilliant Classics notes say "probably composed during the decade 1715–25".
+- **Age:** about 37
+- **Place:** Probably Frankfurt, Germany (he worked there from 1712 to 1721)
+- **Instruments:** Solo viola, strings and basso continuo
+- **Reception:** The sources found do not describe a first performance. The concerto is known "only from a study score made by the Darmstadt Kapellmeister Christoph Graupner during the 1720s"; "one could purchase manuscript parts from the publishing firm Breitkopf in Leipzig during the 1760s", and "none of Telemann's concertos is more beloved today" (Brilliant Classics). Doña gives a first publication in 1731; no other source confirms it, so the site leaves it out.
+
+Sources: [Viola Concerto program note (Daniel Doña)](https://www.danieldonaviola.com/program-notes/telemann-viola-concerto-in-g-major-twv-51-g-9), [Telemann Edition liner notes, CD16 (Brilliant Classics, PDF)](https://www.brilliantclassics.com/media/1121202/95150-TELEMANN-Edition-COMPLETE-Liner-Notes-Sung-Texts-Download.pdf), [Viola Concerto in G major (Telemann) (Wikipedia)](https://en.wikipedia.org/wiki/Viola_Concerto_in_G_major_(Telemann))
+
 ## Composers
 
 ### Erik Satie
@@ -1371,3 +1381,11 @@ Sources: [Cécile Chaminade (Wikipedia)](https://en.wikipedia.org/wiki/C%C3%A9ci
 - **Also:** He composed "from four o'clock in the morning until midday, a practice he maintained all his life", and "in later life he preferred not to attend his own first nights".
 
 Sources: [Jules Massenet (Wikipedia)](https://en.wikipedia.org/wiki/Jules_Massenet)
+
+### Georg Philipp Telemann
+
+- **Born:** 1681, Magdeburg, Germany · **Died:** 1767
+- **Money:** In Hamburg from 1721 he directed music at the city's five main churches. His wife's gambling debts "amounted to a sum larger than Telemann's annual income"; he "was saved from bankruptcy by the efforts of his friends, and by the numerous successful music and poetry publications".
+- **Also:** His mother and relatives "forbade any musical activities", but he "composed in secret, even creating an opera at the age of 12". J. S. Bach made him "the godfather and namesake of his son Carl Philipp Emanuel".
+
+Sources: [Georg Philipp Telemann (Wikipedia)](https://en.wikipedia.org/wiki/Georg_Philipp_Telemann)

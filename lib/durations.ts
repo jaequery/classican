@@ -99,5 +99,6 @@ export const durations: Record<string, number> = {
   "sergei-rachmaninoff-prelude-in-c-sharp-minor-op-3-no-2": 227.908,
   "claude-debussy-arabesque-no-1": 292.991,
   "cecile-chaminade-flute-concertino-in-d-major-op-107": 511.7,
-  "jules-massenet-thais-meditation": 286.134
+  "jules-massenet-thais-meditation": 286.134,
+  "georg-philipp-telemann-viola-concerto-in-g-major-allegro": 175.24
 };
