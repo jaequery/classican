@@ -1054,7 +1054,7 @@ Sources: [16 mars 1894 : Thaïs ne séduit pas (Forum Opéra)](https://www.forum
 - **Age:** about 37
 - **Place:** Probably Frankfurt, Germany (he worked there from 1712 to 1721)
 - **Instruments:** Solo viola, strings and basso continuo
-- **Reception:** No source describes a first performance. "One could purchase manuscript parts from the publishing firm Breitkopf in Leipzig during the 1760s", and "none of Telemann's concertos is more beloved today" (Brilliant Classics). Doña gives a first publication in 1731; no other source confirms it, so the site leaves it out.
+- **Reception:** The sources found do not describe a first performance. The concerto is known "only from a study score made by the Darmstadt Kapellmeister Christoph Graupner during the 1720s"; "one could purchase manuscript parts from the publishing firm Breitkopf in Leipzig during the 1760s", and "none of Telemann's concertos is more beloved today" (Brilliant Classics). Doña gives a first publication in 1731; no other source confirms it, so the site leaves it out.
 
 Sources: [Viola Concerto program note (Daniel Doña)](https://www.danieldonaviola.com/program-notes/telemann-viola-concerto-in-g-major-twv-51-g-9), [Telemann Edition liner notes, CD16 (Brilliant Classics, PDF)](https://www.brilliantclassics.com/media/1121202/95150-TELEMANN-Edition-COMPLETE-Liner-Notes-Sung-Texts-Download.pdf), [Viola Concerto in G major (Telemann) (Wikipedia)](https://en.wikipedia.org/wiki/Viola_Concerto_in_G_major_(Telemann))
 

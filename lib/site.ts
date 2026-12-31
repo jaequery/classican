@@ -2872,7 +2872,7 @@ export const site: Site = {
         approximate: true,
         place: "Probably Frankfurt, Germany",
         instruments: "Solo viola, strings and continuo (a bass line filled out with chords)",
-        reception: "Nothing is known of the first performance, but a Leipzig publisher was selling handwritten copies in the 1760s, some forty years later. Today it is one of Telemann’s best-loved works.",
+        reception: "It survives in a score that another composer, Christoph Graupner, copied out in the 1720s, and a Leipzig publisher was still selling handwritten parts in the 1760s. Today it is one of Telemann’s best-loved works.",
       },
       facts: [
         { text: "This is the earliest known concerto for the viola, the violin’s slightly bigger, deeper-voiced cousin.", motif: "viola" },
