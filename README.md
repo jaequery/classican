@@ -460,6 +460,7 @@ The player uses Commons' MP3 transcode where the browser supports MP3, and the o
 | Arabesque No. 1 | Claude Debussy | Patrizia Prati (CC BY-SA 4.0) | [File:Claude Debussy - Première Arabesque - Patrizia Prati.ogg](https://commons.wikimedia.org/wiki/File:Claude_Debussy_-_Première_Arabesque_-_Patrizia_Prati.ogg) |
 | Flute Concertino in D major, Op. 107 | Cécile Chaminade | Alex Murray, flute, and Martha Goldstein, piano (via Pandora Music, CC BY-SA 2.0) | [File:Chaminade - Concertino.ogg](https://commons.wikimedia.org/wiki/File:Chaminade_-_Concertino.ogg) |
 | Thaïs: Méditation | Jules Massenet | Bomsori Kim, violin, and Pallavi Mahidhara, piano (via Premiere Performances of Hong Kong, CC BY 3.0) | [File:Meditation from Thais - Bomsori Kim.opus](https://commons.wikimedia.org/wiki/File:Meditation_from_Thais_-_Bomsori_Kim.opus) |
+| Viola Concerto in G major: Allegro | Georg Philipp Telemann | Elias Goldstein, viola, and the Advent Chamber Orchestra (via Pandora Music, CC BY-SA 2.0) | [File:Telemann - Viola Concerto Gmaj - 2. Allegro.ogg](https://commons.wikimedia.org/wiki/File:Telemann_-_Viola_Concerto_Gmaj_-_2._Allegro.ogg) |
 
 `mockups/` holds the design concepts explored for the site: `concept-*.html` for the first version,
 `facts-concept-*.html` for the facts and paintings (Concept 4, Spotlight, was built), and

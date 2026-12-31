@@ -129,7 +129,8 @@ export type PaintingId =
   | "moscow-bells"
   | "arabesque"
   | "concertino"
-  | "thais";
+  | "thais"
+  | "telemann-garden";
 
 /**
  * How the painted renderer lights a picture and makes it follow the music. Every field is
@@ -7801,6 +7802,250 @@ function renderThaisC(r: Raster, f: Frame) {
 }
 
 // ---------------------------------------------------------------------------
+// 99. Telemann's Viola Concerto: his garden outside Hamburg, the viola on a chair among the flowers
+// ---------------------------------------------------------------------------
+
+const teleC = palette({
+  sky0: "#7fb4d4",
+  sky1: "#a4cde0",
+  sky2: "#bcdcdf",
+  peach: "#f4d9ae",
+  sun: "#ffe070",
+  cloud: "#f8f0dc",
+  city: "#7a86a4",
+  cityL: "#a9adbd",
+  copper: "#4c6c8c",
+  riv: "#4f8fb0",
+  rivL: "#8fc0d0",
+  hull: "#5a3a30",
+  hedge: "#2f6440",
+  hedgeL: "#4a8650",
+  g0: "#4f8c48",
+  g1: "#6ba554",
+  g2: "#8abb62",
+  path: "#dcc598",
+  pathL: "#ecdcb4",
+  soil: "#6a4632",
+  leaf: "#2f7440",
+  leafL: "#66a84e",
+  red: "#d2383c",
+  redL: "#f0705c",
+  yel: "#f2c03c",
+  yelL: "#ffe48a",
+  blu: "#4c58b8",
+  bluL: "#8a92e0",
+  pink: "#e07ca4",
+  pinkL: "#f8b8cc",
+  chair: "#e6e4d8",
+  chairL: "#fffdf2",
+  chairS: "#9aa2ac",
+  vio: "#b85c24",
+  vioL: "#e08c3c",
+  vioS: "#74341a",
+  ebony: "#241818",
+  coat: "#6c3468",
+  coatL: "#965490",
+  coatS: "#482048",
+  skin: "#e8b48c",
+  skinS: "#c08464",
+  wig: "#f2eee4",
+  wigS: "#c0c0c8",
+  tin: "#8c9cac",
+  tinL: "#ccd8e0",
+  crate: "#b07c48",
+  crateL: "#d4a468",
+  crateS: "#7c5030",
+});
+const teleSkyC = fracture(990, [[teleC.c.sky0, teleC.c.sky1], [teleC.c.sky1, teleC.c.sky2], [teleC.c.sky1, teleC.c.sky0], [teleC.c.sky2, teleC.c.sky1]], 4, [-8, -8, 168, 40]);
+const teleLawnC = fracture(991, [[teleC.c.g0, teleC.c.g1], [teleC.c.g1, teleC.c.g2], [teleC.c.g1, teleC.c.g0]], 4, [-8, 54, 168, 108]);
+
+/** Half of a viola's outline, scroll end first: [distance along the body, half width]. */
+const VIOLA_SIDE: Pt[] = [[-12, 1.4], [-11.8, 3.2], [-10.9, 5.2], [-9.2, 6.4], [-7.2, 6.6], [-5.4, 6.1], [-4, 6.3], [-3.4, 5.4], [-2, 4.5], [0, 4.2], [1.8, 4.7], [3, 5.8], [3.5, 7], [4.8, 7.2], [7, 8], [9.2, 7.6], [11, 6.2], [12, 3.8], [12.3, 1]];
+
+function teleViola(r: Raster, x: number, y: number, angle: number, scale: number) {
+  const { c } = teleC;
+  const at = (pts: Pt[]) => place(pts, x, y, angle, scale);
+  const body = (k: number): Pt[] => [...VIOLA_SIDE.map(([a, w]): Pt => [w * k, a * k]), ...[...VIOLA_SIDE].reverse().map(([a, w]): Pt => [-w * k, a * k])];
+  r.fill(at(body(1.07)), c.vioS);
+  r.fill(at(body(0.96)), c.vio);
+  // The arched top catches the sun down its middle and on the left.
+  r.fill(at([[-5, -9], [-1, -11], [1.6, -8], [1.4, 0], [2.6, 7], [0, 11], [-5, 10], [-6.4, 6], [-3.6, 2], [-3.4, -2], [-5.2, -5]]), c.vioL, c.vio, 5);
+  for (const s of [-1, 1]) {
+    r.fill(at([[s * 2.6, -1.6], [s * 3.3, -1.6], [s * 3.3, 1.4], [s * 4.1, 3.8], [s * 3.4, 4], [s * 2.6, 1.6]]), c.ebony);
+    r.fill(at(ellipse(s * 2.7, -1.6, 0.7, 0.7)), c.ebony);
+    r.fill(at(ellipse(s * 3.9, 4, 0.75, 0.75)), c.ebony);
+  }
+  // Neck, scroll and pegs.
+  r.fill(at([[-1.2, -11], [1.2, -11], [1, -25], [-1, -25]]), c.vioS);
+  r.fill(at([[-1.3, -24.5], [1.3, -24.5], [1.1, -30], [-1.1, -30]]), c.vio);
+  r.fill(at(ellipse(0, -31, 2, 1.9)), c.vio);
+  r.fill(at(ellipse(0, -31, 0.9, 0.85)), c.vioS);
+  for (const [s, k] of [[-1, -26], [1, -27.2], [-1, -28.4], [1, -29.4]]) r.fill(at([[0, k - 0.4], [s * 3.2, k - 0.6], [s * 3.2, k + 0.6], [0, k + 0.4]]), c.ebony);
+  // Fingerboard, tailpiece, bridge and strings.
+  r.fill(at([[-1, -25], [1, -25], [1.5, -2.4], [-1.5, -2.4]]), c.ebony);
+  r.fill(at([[-1.5, 4.8], [1.5, 4.8], [0.8, 11], [-0.8, 11]]), c.ebony);
+  r.fill(at([[-2.3, 1.7], [2.3, 1.7], [2, 2.8], [-2, 2.8]]), c.crateL);
+  for (const s of [-0.75, 0.75]) r.fill(at([[s * 0.7 - 0.14, -25], [s * 0.7 + 0.14, -25], [s * 1.3 + 0.16, 5], [s * 1.3 - 0.16, 5]]), c.chairL);
+}
+
+function teleTulip(r: Raster, f: Frame, x: number, y: number, h: number, a: number, b: number) {
+  const { c } = teleC;
+  const s = wave(f, 0.7, x * 0.3) * 0.7;
+  r.fill([[x - 0.5, y], [x + 0.5, y], [x + s + 0.5, y - h], [x + s - 0.5, y - h]], c.leafL);
+  r.fill([[x + 0.8, y], [x - 1.4, y], [x - 2.2, y - h * 0.3], [x - 3, y - h * 0.66], [x - 0.6, y - h * 0.36]], c.leaf);
+  r.fill([[x - 0.6, y], [x + 1.4, y], [x + 2.2, y - h * 0.26], [x + 3, y - h * 0.58], [x + 0.6, y - h * 0.3]], c.leafL);
+  const t = y - h;
+  r.fill([[x + s - 1.2, t + 0.6], [x + s - 2.2, t - 1.6], [x + s - 1.9, t - 4.6], [x + s - 0.8, t - 3], [x + s, t - 5], [x + s + 0.8, t - 3], [x + s + 1.9, t - 4.6], [x + s + 2.2, t - 1.6], [x + s + 1.2, t + 0.6]], a);
+  r.fill([[x + s - 1.2, t], [x + s - 1.7, t - 1.6], [x + s - 1.5, t - 3.4], [x + s - 0.4, t - 2], [x + s - 0.2, t]], b);
+}
+
+function teleHyacinth(r: Raster, f: Frame, x: number, y: number, h: number, a: number, b: number) {
+  const { c } = teleC;
+  const s = wave(f, 0.6, x * 0.3 + 1) * 0.4;
+  for (const [dx, k] of [[-3, 0.6], [3, 0.56], [-1.4, 0.75], [1.6, 0.7]]) r.fill([[x - 0.7, y], [x + dx, y - h * k], [x + 0.7, y]], dx < 0 ? c.leaf : c.leafL);
+  r.fill([[x - 1.8, y - h * 0.36], [x + s - 2.2, y - h * 0.65], [x + s - 1, y - h - 0.6], [x + s + 1, y - h - 0.6], [x + s + 2.2, y - h * 0.65], [x + 1.8, y - h * 0.36]], a);
+  for (let k = 0; k < 4; k++) for (const d of [-1.2, 0.7]) r.fill(ellipse(x + s + d + (k % 2) * 0.6, y - h * 0.44 - k * h * 0.155, 0.75, 0.7), b);
+}
+
+function renderTelemannC(r: Raster, f: Frame) {
+  const { c } = teleC;
+  paintPlanes(r, teleSkyC, f);
+  r.fill(rect(-8, 28, 176, 12), c.sky1, c.peach, 4);
+  r.fill(ellipse(20, 14, 6, 6), c.sun);
+  for (const [x, y, w] of [[58, 11, 13], [134, 9, 16], [150, 21, 10]]) {
+    const s = x + wave(f, 0.08, x) * 2;
+    r.fill([[s - w, y + 1.6], [s - w * 0.6, y - 1], [s - w * 0.2, y - 1.4], [s, y - 3.4], [s + w * 0.4, y - 2.4], [s + w * 0.6, y - 0.4], [s + w, y + 1.6]], c.cloud);
+  }
+
+  // Hamburg across the water: roofs, and the five main churches.
+  r.fill([[46, 40], [46, 35.4], [51, 33.6], [55, 35.4], [60, 34.4], [66, 35.6], [72, 34], [80, 35.4], [88, 34], [98, 35.6], [106, 34.2], [114, 35.6], [122, 34.6], [127, 37], [127, 40]], c.city, c.cityL, 4);
+  for (const [x, top, w] of [[56, 13, 2.8], [67, 8, 3.2], [79, 14, 2.8], [112, 10, 3.2], [123, 15, 2.7]]) {
+    r.fill(rect(x - w, 27, w * 2, 12), c.city);
+    r.fill(rect(x - w, 27, w * 0.8, 12), c.cityL);
+    // A copper dome, an open lantern, then the needle and its gilt ball.
+    r.fill([[x - w - 0.6, 27.6], [x - w, 25.6], [x - w * 0.5, 24], [x + w * 0.5, 24], [x + w, 25.6], [x + w + 0.6, 27.6]], c.copper);
+    r.fill(rect(x - w * 0.45, 21.6, w * 0.9, 2.6), c.cityL);
+    r.fill([[x - w * 0.8, 21.8], [x - 0.35, top + 1], [x + 0.35, top + 1], [x + w * 0.8, 21.8]], c.copper);
+    r.fill(ellipse(x, top + 0.6, 0.8, 0.8), c.yel);
+    r.fill(rect(x - 0.5, 29.6, 1, 2.4), c.copper);
+    r.fill([[x + w * 0.2, 36], [x + w * 1.4, 34.4], [x + w * 3.4, 34.4], [x + w * 3.8, 36], [x + w * 3.8, 39], [x + w * 0.2, 39]], c.cityL);
+  }
+
+  r.fill(rect(-8, 38, 176, 16), c.riv, c.rivL, 5);
+  for (let k = 0; k < 13; k++) {
+    const x = ((k * 37) % 164) + wave(f, 0.4, k) * 2;
+    r.fill(rect(x - 5, 40 + (k % 5) * 2, 10 - (k % 3) * 2, 0.7), k % 4 ? c.rivL : c.cloud);
+  }
+  // A merchant ship, bound for the harbour.
+  const sx = 141 + wave(f, 0.12) * 2;
+  const sy = wave(f, 0.6) * 0.4;
+  r.fill([[sx - 11, 41 + sy], [sx + 12, 40 + sy], [sx + 9.5, 45.4 + sy], [sx - 8.5, 45.4 + sy]], c.hull);
+  for (const [dx, t] of [[-5, 24], [3.4, 21.6]]) {
+    r.fill(rect(sx + dx - 0.4, t + sy, 0.8, 18), c.hull);
+    r.fill([[sx + dx - 3, t + 2 + sy], [sx + dx + 3, t + 2 + sy], [sx + dx + 4, t + 7 + sy], [sx + dx - 3, t + 7 + sy]], c.cloud);
+    r.fill([[sx + dx - 3.6, t + 8 + sy], [sx + dx + 3.4, t + 8 + sy], [sx + dx + 4.6, t + 15.4 + sy], [sx + dx - 3.6, t + 15.4 + sy]], c.chairL, c.peach, 4);
+  }
+  r.fill([[sx + 3.8, 21.6 + sy], [sx + 9 + wave(f, 2) * 0.5, 22.6 + sy], [sx + 3.8, 24 + sy]], c.red);
+
+  // The clipped hedge, the lawn and the path.
+  paintPlanes(r, teleLawnC, f);
+  r.fill(rect(-8, 50, 176, 8), c.hedge, c.hedgeL, 5);
+  r.fill(rect(-8, 49, 176, 2), c.hedgeL);
+  for (const x of [8, 72, 120, 156]) {
+    r.fill(ellipse(x, 46, 5, 5.4), c.hedge, c.hedgeL, 5);
+    r.fill(ellipse(x - 1.4, 44.4, 2.8, 2.8), c.hedgeL);
+  }
+  r.fill([[20, 58], [34, 58], [58, 78], [128, 80], [168, 88], [168, 95], [52, 92], [6, 76]], c.path, c.pathL, 6);
+
+  // A far bed of tulips along the hedge.
+  r.fill([[108, 65], [168, 64], [168, 69], [106, 70]], c.soil);
+  for (const k of [0, 1, 2, 7, 8]) teleTulip(r, f, 111 + k * 6, 68 + (k % 2), 7, k % 3 === 1 ? c.yel : c.red, k % 3 === 1 ? c.yelL : c.redL);
+  r.fill([[-8, 66], [22, 67], [18, 74], [-8, 74]], c.soil);
+  for (let k = 0; k < 4; k++) teleTulip(r, f, 1 + k * 5.6, 73 - (k % 2), 8, k % 2 ? c.pink : c.yel, k % 2 ? c.pinkL : c.yelL);
+
+  // Telemann, in a white wig and a plum coat, watering his hyacinths.
+  const b = wave(f, 0.8) * 0.35;
+  r.fill([[36, 72], [41, 72], [40.6, 85], [36.6, 85]], c.wig);
+  r.fill([[43, 72], [47.6, 72], [48, 85], [44.2, 85]], c.wigS);
+  r.fill([[35.8, 84.4], [40.8, 84.4], [44, 87.4], [35.8, 87.4]], c.ebony);
+  r.fill([[43.4, 84.4], [48.4, 84.4], [51.6, 87.4], [43.4, 87.4]], c.ebony);
+  r.fill([[36.6, 42 + b], [46, 41.6 + b], [49, 47 + b], [49, 58], [54, 76], [43, 78], [30, 76.6], [34, 58], [33.4, 47 + b]], c.coat, c.coatL, 4);
+  r.fill([[36.6, 42 + b], [39, 42 + b], [37.6, 58], [35.6, 77], [30, 76.6], [34, 58], [33.4, 47 + b]], c.coatS);
+  r.fill([[43.6, 44 + b], [47.6, 44 + b], [48.4, 57], [50.4, 68], [45, 68], [44, 57]], c.yel, c.yelL, 5);
+  for (const k of [0, 1, 2, 3]) r.fill(ellipse(46.4 + k * 0.3, 50 + k * 4, 0.6, 0.6), c.vioS);
+  r.fill([[43, 40 + b], [47.4, 40 + b], [48.6, 47 + b], [45.8, 48.6 + b], [43.8, 46 + b]], c.chairL);
+  // Head in profile, looking down at the flowers.
+  r.fill([[41, 27 + b], [47, 26.6 + b], [49.2, 29.6 + b], [49.4, 32 + b], [51.6, 34.8 + b], [50, 35.6 + b], [50, 38 + b], [48, 40.4 + b], [42, 40 + b]], c.skin);
+  r.fill([[42, 36 + b], [45, 39 + b], [48, 40.4 + b], [44, 42 + b], [41.6, 40 + b]], c.skinS);
+  r.fill([[47.4, 31.4 + b], [49, 31.4 + b], [49, 32.4 + b], [47.2, 32.4 + b]], c.ebony);
+  r.fill([[48.4, 37 + b], [50.2, 36.7 + b], [50, 37.6 + b]], c.red);
+  r.fill([[48.8, 29 + b], [48, 25 + b], [43.6, 22.8 + b], [38.6, 24 + b], [36, 28 + b], [35.6, 34 + b], [34, 38 + b], [35, 43.6 + b], [38.6, 45 + b], [42.4, 43 + b], [43, 38 + b], [44.6, 34 + b], [45, 30.4 + b]], c.wig);
+  for (const k of [0, 1, 2, 3]) r.fill([[36 - (k > 1 ? 0.8 : 0), 30 + k * 3.6 + b], [39, 31.4 + k * 3.6 + b], [43 - k * 0.3, 30.4 + k * 3.6 + b], [39, 32.6 + k * 3.6 + b]], c.wigS);
+  // The watering can, its rose raining on the bed.
+  r.fill([[56, 57], [64, 57], [65, 66], [55, 66]], c.tin);
+  r.fill([[56, 57], [58.4, 57], [58, 66], [55, 66]], c.tinL);
+  r.fill([[64, 63], [71.4, 58.4], [70.6, 57], [64, 60]], c.tin);
+  r.fill([[70, 55.6], [73.6, 59.4], [72.6, 60.4], [69.4, 57]], c.tinL);
+  r.stroke([[56.4, 57], [57, 53], [61, 52.4], [63.4, 57]], c.tin, false);
+  r.fill([[36, 45 + b], [41, 44 + b], [47, 53 + b], [56, 51.6], [57, 55.6], [46, 59 + b], [38, 52 + b]], c.coatL);
+  r.fill([[36, 48 + b], [46, 57 + b], [57, 54.6], [57, 55.6], [46, 59 + b], [38, 52 + b]], c.coatS);
+  r.fill([[55, 51], [57.4, 50.8], [58, 55.8], [55.6, 56.2]], c.chairL);
+  r.fill(ellipse(59, 53, 2, 1.8), c.skin);
+  for (let k = 0; k < 15; k++) {
+    const u = f.still ? (k * 0.37) % 1 : (f.t * 0.7 + k * 0.37) % 1;
+    const dx = 72.6 + (k % 5) * 0.5 + u * (1 + (k % 5) * 1.5);
+    const dy = 59 + (k % 5) * -0.5 + u * (6 + u * 14);
+    r.fill([[dx, dy], [dx + 0.7, dy], [dx + 1.1, dy + 2.2], [dx + 0.4, dy + 2.2]], c.chairL);
+  }
+
+  // The garden chair, and the viola resting on it.
+  r.fill(ellipse(98, 92, 17, 2.6), c.g0);
+  for (const x of [87, 107]) r.fill([[x, 36], [x + 2.4, 36], [x + 2.4, 92], [x, 92]], c.chairS);
+  r.fill([[85.6, 38], [88, 33.6], [94, 33], [98.2, 30.6], [102.4, 33], [108.6, 33.6], [111, 38]], c.chair);
+  r.fill([[88, 34.6], [94, 34], [98.2, 31.6], [102.4, 34], [108.6, 34.6], [109, 35.6], [87.4, 35.6]], c.chairL);
+  for (const x of [87, 107]) r.fill(rect(x, 37, 1.4, 37), c.chairL);
+  for (const x of [91.4, 95.6, 100, 104]) r.fill(rect(x, 38, 1.4, 34), c.chair);
+  r.fill([[85, 74], [111.6, 74], [115, 79.6], [81.6, 79.6]], c.chairL, c.chair, 4);
+  r.fill([[81.6, 79.6], [115, 79.6], [115, 82], [81.6, 82]], c.chair);
+  r.fill(rect(83, 82, 2.8, 14), c.chairL);
+  r.fill(rect(111, 82, 2.8, 14), c.chair);
+  r.fill([[93, 75], [106, 75], [108, 77.6], [95, 77.6]], c.chairS);
+  teleViola(r, 97.4, 59.6, 0.16, 1.24);
+  // The bow, leaning on the seat.
+  r.fill([[111.4, 76.4], [112.6, 76.4], [117.4, 34], [116.6, 33.8]], c.vioS);
+  r.fill([[113.6, 76], [114.2, 76], [118.6, 36], [118.1, 36]], c.chairL);
+  r.fill([[111.2, 73], [114.4, 73.2], [114, 76.6], [111, 76.4]], c.ebony);
+
+  // Handel's case of plants: straw, a spiky aloe and an exotic bloom.
+  for (const [dx, h] of [[-10, 11], [10, 10], [-7, 17], [7, 15], [-3, 21], [3, 20]]) {
+    const s = wave(f, 0.5, dx) * 0.4;
+    r.fill([[129.4 + dx * 0.2, 78], [129.8 + dx * 0.7, 78 - h * 0.55], [131 + dx + s, 78 - h], [132.4 + dx * 0.7, 78 - h * 0.5], [133 + dx * 0.2, 78]], c.leaf);
+    r.fill([[131 + dx * 0.2, 78], [131.2 + dx * 0.7, 78 - h * 0.55], [131 + dx + s, 78 - h], [132.4 + dx * 0.7, 78 - h * 0.5], [133 + dx * 0.2, 78]], c.leafL);
+  }
+  const bs = wave(f, 0.5, 2) * 0.6;
+  r.fill([[143.4, 78], [144.4, 78], [145.4 + bs, 60], [144.6 + bs, 60]], c.leaf);
+  r.fill([[144, 74], [150, 66], [145, 69]], c.leafL);
+  r.fill([[144, 73], [138.8, 68], [144, 69]], c.leaf);
+  for (let k = 0; k < 6; k++) r.fill(place([[0, 0], [1.7, -2.6], [0, -5.4], [-1.7, -2.6]], 145 + bs, 59.4, (k * Math.PI) / 3), k % 2 ? c.pink : c.pinkL);
+  r.fill(ellipse(145 + bs, 59.4, 1.4, 1.4), c.yel);
+  r.fill([[123, 78], [125, 75.6], [129, 77], [134, 75], [139, 77], [146, 75.4], [151, 78]], c.yel, c.yelL, 6);
+  r.fill(rect(122, 77.4, 30, 14), c.crate);
+  for (const y of [77.4, 82.2, 87]) r.fill(rect(122, y, 30, 1.2), c.crateL);
+  for (const y of [81.4, 86.2]) r.fill(rect(122, y, 30, 0.8), c.crateS);
+  for (const x of [122, 149]) r.fill(rect(x, 77.4, 3, 14), c.crateL);
+  r.fill(rect(151, 77.4, 1, 14), c.crateS);
+  r.fill([[131, 80.6], [143, 80], [143.2, 86.4], [131.2, 87]], c.chairL);
+  for (const y of [82, 83.8]) r.fill([[132.6, y + 0.2], [141.4, y - 0.2], [141.4, y + 0.4], [132.6, y + 0.8]], c.ebony);
+
+  // The front beds.
+  r.fill([[-8, 93], [40, 92], [86, 94], [126, 93], [168, 94], [168, 108], [-8, 108]], c.soil);
+  const hy: [number, number][] = [[c.blu, c.bluL], [c.pink, c.pinkL], [c.wigS, c.chairL]];
+  for (let k = 0; k < 9; k++) teleHyacinth(r, f, 54 + k * 5.2, 95 + (k % 2) * 1.4, 13 - (k > 6 ? 3 : 0), ...hy[k % 3]);
+  for (let k = 0; k < 8; k++) teleTulip(r, f, 3 + k * 6.2, 99 + (k % 2), 12 + (k % 3), k % 3 === 2 ? c.yel : c.red, k % 3 === 2 ? c.yelL : c.redL);
+  for (let k = 0; k < 9; k++) teleTulip(r, f, 104 + k * 6.4, 102 + (k % 2), 8 + (k % 3), k % 3 === 0 ? c.pink : c.yel, k % 3 === 0 ? c.pinkL : c.yelL);
+}
+
+// ---------------------------------------------------------------------------
 
 export const paintings: Painting[] = [
   {
@@ -8631,5 +8876,13 @@ export const paintings: Painting[] = [
     motifs: { thais: [64, 46, 24], mirror: [106, 68, 14], monk: [141, 60, 19], city: [126, 36, 18], cat: [40, 62, 14] },
     render: renderThaisC,
     look: { light: { at: [104, 50], color: "#ffd0a0" }, subject: { colors: [thaisC.c.robe, thaisC.c.robeL, thaisC.c.skin, thaisC.c.gold, thaisC.c.goldL] } },
+  },
+  {
+    id: "telemann-garden",
+    alt: "Telemann's garden outside Hamburg on a bright morning: a viola and its bow rest on a white garden chair among tulips and hyacinths, the composer in a white wig and plum coat waters his flowers, a case of exotic plants stands open, and a ship sails past the city's five church spires.",
+    colors: teleC.colors,
+    motifs: { viola: [97, 54, 25], telemann: [42, 50, 22], flowers: [62, 86, 18], crate: [137, 73, 17], city: [84, 28, 24] },
+    render: renderTelemannC,
+    look: { light: { at: [20, 14], r: 6, color: "#ffe6b0" }, subject: { colors: [teleC.c.vio, teleC.c.vioL, teleC.c.vioS] } },
   },
 ];

@@ -445,6 +445,14 @@ const composers = {
     money: "Son of a prosperous ironmonger. When the family’s money ran short he supported himself as a student by teaching piano and playing percussion in theatre orchestras; later he was France’s leading opera composer.",
     also: "He rose early and composed from four in the morning until midday. Shy of attention, in later life he preferred to stay away from his own first nights.",
   },
+  "Georg Philipp Telemann": {
+    born: 1681,
+    died: 1767,
+    birthplace: "Magdeburg, Germany",
+    origin: "German",
+    money: "He directed the music of Hamburg’s five main churches, but his second wife’s gambling debts came to more than his yearly income. Friends, and sales of his published music, saved him from bankruptcy.",
+    also: "His family forbade him music, so he composed in secret, and had written an opera by the age of 12. Bach made him godfather to his son Carl Philipp Emanuel.",
+  },
 } satisfies Record<string, Composer>;
 
 export type ComposerName = keyof typeof composers;
@@ -2848,6 +2856,31 @@ export const site: Site = {
         { text: "The music is Thaïs thinking it over. When it ends she has changed her mind, and she agrees to follow the monk into the desert.", motif: "monk" },
         { text: "Massenet worked on the opera by the sea, with an enormous grey Angora cat that slept on the table, almost on top of his pages.", motif: "cat" },
         { text: "Violinists love to play this as an encore, the extra piece at the end of a concert. This recording is one, from Hong Kong in 2018." },
+      ],
+    },
+    {
+      title: "Viola Concerto in G major: Allegro",
+      composer: "Georg Philipp Telemann",
+      performer: "Elias Goldstein, viola, and the Advent Chamber Orchestra (via Pandora Music, CC BY-SA 2.0)",
+      source: "https://commons.wikimedia.org/wiki/File:Telemann_-_Viola_Concerto_Gmaj_-_2._Allegro.ogg",
+      ogg: "https://upload.wikimedia.org/wikipedia/commons/f/f2/Telemann_-_Viola_Concerto_Gmaj_-_2._Allegro.ogg",
+      mp3: "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f2/Telemann_-_Viola_Concerto_Gmaj_-_2._Allegro.ogg/Telemann_-_Viola_Concerto_Gmaj_-_2._Allegro.ogg.mp3",
+      painting: "telemann-garden",
+      details: {
+        year: "c. 1716–21",
+        composedYear: 1718,
+        approximate: true,
+        place: "Probably Frankfurt, Germany",
+        instruments: "Solo viola, strings and continuo (a bass line filled out with chords)",
+        reception: "Nothing is known of the first performance, but a Leipzig publisher was selling handwritten copies in the 1760s, some forty years later. Today it is one of Telemann’s best-loved works.",
+      },
+      facts: [
+        { text: "This is the earliest known concerto for the viola, the violin’s slightly bigger, deeper-voiced cousin.", motif: "viola" },
+        { text: "A viola usually fills in the middle of the harmony. Here it leads, trading a bouncy tune back and forth with the orchestra.", motif: "viola" },
+        { text: "Telemann may have written it to play himself. The violin was his main instrument, but he taught himself many others.", motif: "telemann" },
+        { text: "Later, in Hamburg, he fell in love with gardening. He confessed that he was insatiable for hyacinths and tulips.", motif: "flowers" },
+        { text: "Handel promised him plants from England, then heard Telemann was dead. He wasn’t! Four years later Handel gladly found almost everything on his wish list.", motif: "crate" },
+        { text: "Telemann ran the music at Hamburg’s five main churches for 46 years. In his whole life he wrote more than 3,000 pieces.", motif: "city" },
       ],
     },
   ],
