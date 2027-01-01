@@ -130,7 +130,8 @@ export type PaintingId =
   | "arabesque"
   | "concertino"
   | "thais"
-  | "telemann-garden";
+  | "telemann-garden"
+  | "alhambra";
 
 /**
  * How the painted renderer lights a picture and makes it follow the music. Every field is
@@ -8046,6 +8047,355 @@ function renderTelemannC(r: Raster, f: Frame) {
 }
 
 // ---------------------------------------------------------------------------
+// 100. Recuerdos de la Alhambra: the Court of the Lions at sunset, Tárrega playing beside the fountain
+// ---------------------------------------------------------------------------
+
+const alhC = palette({
+  sky0: "#4a3c78",
+  sky1: "#8a4c84",
+  sky2: "#d8707c",
+  sky3: "#f4a468",
+  sky4: "#ffd890",
+  cyp: "#26402e",
+  cypL: "#48643a",
+  roof: "#a84c34",
+  roofL: "#d87848",
+  dome: "#2c7c74",
+  domeL: "#58b098",
+  domeY: "#e0a840",
+  stucco: "#e8b880",
+  stuccoL: "#ffe0ac",
+  stuccoS: "#b47858",
+  shade: "#5c2c40",
+  shadeL: "#8c4444",
+  lamp: "#ffe08c",
+  marble: "#f4e8d8",
+  marbleS: "#b89ca4",
+  marbleD: "#80687c",
+  floor0: "#b87454",
+  floor1: "#cc8c60",
+  floor2: "#e0a870",
+  water: "#4c88a8",
+  waterL: "#a8dce4",
+  spray: "#f4ffff",
+  frame0: "#2c1a30",
+  frame1: "#40263c",
+  frameL: "#744048",
+  rim: "#eca058",
+  tileB: "#2c5c98",
+  tileG: "#3c8c6c",
+  tileY: "#e4b04c",
+  suit: "#1e1c2a",
+  suitL: "#3c3a50",
+  shirt: "#fff4e4",
+  skin: "#e0a47c",
+  skinS: "#b07454",
+  hair: "#2c2024",
+  beard: "#54443e",
+  beardL: "#8c7868",
+  gtr: "#d8843c",
+  gtrL: "#f8b45c",
+  gtrS: "#7c3c20",
+  ebony: "#1c1216",
+  rose: "#cc2c40",
+  roseL: "#f0605c",
+});
+const alhFloorC = fracture(1000, [[alhC.c.floor0, alhC.c.floor1], [alhC.c.floor1, alhC.c.floor2], [alhC.c.floor1, alhC.c.floor0]], 4, [-8, 60, 168, 108]);
+
+/** The scalloped arch we look through, `grow` art pixels wider than its opening. */
+function alhArch(grow: number): Pt[] {
+  const pts: Pt[] = [[9 - grow, 108], [9 - grow, 44]];
+  for (let i = 0; i <= 156; i++) {
+    const a = Math.PI + (i / 156) * Math.PI;
+    const lobe = 0.93 + 0.07 * Math.abs(Math.sin(((i / 156) * Math.PI * 13)));
+    pts.push([80 + Math.cos(a) * (71 + grow) * lobe, 44 + Math.sin(a) * (40 + grow) * lobe]);
+  }
+  pts.push([151 + grow, 44], [151 + grow, 108]);
+  return pts;
+}
+
+/** One bay of the arcade: a pointed, stilted arch on slim white columns, a lamp glowing inside. */
+function alhBay(r: Raster, f: Frame, x: number, w: number, top: number, foot: number, lamp: boolean) {
+  const { c } = alhC;
+  const spring = top + w * 0.62;
+  const arch: Pt[] = [[x - w / 2 + 1, foot]];
+  for (let i = 0; i <= 12; i++) {
+    const u = -1 + i / 6;
+    arch.push([x + u * (w / 2 - 1), spring - (spring - top) * Math.sqrt(Math.max(0, 1 - Math.abs(u) ** 1.7))]);
+  }
+  arch.push([x + w / 2 - 1, foot]);
+  r.fill(arch, c.shade, c.shadeL, 5);
+  if (lamp) {
+    const g = wave(f, 0.9, x) * 0.2;
+    r.fill(ellipse(x, spring + 4.4, 2.5 + g, 2.9 + g), c.roofL);
+    r.fill([[x, spring + 2], [x + 1.3, spring + 4.2], [x, spring + 6.6], [x - 1.3, spring + 4.2]], c.lamp);
+  }
+}
+
+function alhColumn(r: Raster, x: number, top: number, foot: number) {
+  const { c } = alhC;
+  r.fill(rect(x - 0.7, top, 1.4, foot - top), c.marble);
+  r.fill([[x - 1.7, top - 1.6], [x + 1.7, top - 1.6], [x + 0.9, top + 1], [x - 0.9, top + 1]], c.stuccoL);
+  r.fill(rect(x - 1.3, foot - 1, 2.6, 1.3), c.marbleS);
+}
+
+/** A stone lion seen from the front, squat and square-headed like the real ones. */
+function alhLionFront(r: Raster, x: number, y: number, k: number) {
+  const { c } = alhC;
+  const at = (pts: Pt[]) => place(pts, x, y, 0, k);
+  r.fill(at([[-4, -9], [4, -9], [4.4, -1], [-4.4, -1]]), c.marbleS);
+  for (const s of [-1, 1]) {
+    r.fill(at([[s * 1.3, -7], [s * 4, -7], [s * 3.9, 0], [s * 4.3, 1.4], [s * 1, 1.4], [s * 1.5, 0]]), c.marble);
+    r.fill(at(ellipse(s * 3.7, -14, 1.5, 1.6)), c.marble);
+  }
+  r.fill(at(ellipse(0, -10.2, 5.2, 5.1)), c.marbleD);
+  r.fill(at([[-2.9, -14], [2.9, -14], [3.4, -10.6], [2.2, -6.8], [-2.2, -6.8], [-3.4, -10.6]]), c.marble);
+  for (const s of [-1, 1]) r.fill(at(ellipse(s * 1.8, -11.4, 0.75, 0.75)), c.marbleD);
+  r.fill(at([[-1, -10.4], [1, -10.4], [0.6, -9.2], [-0.6, -9.2]]), c.marbleD);
+  r.fill(at(ellipse(0, -7.9, 1, 0.75)), c.marbleD);
+}
+
+/** A stone lion in profile, facing `d`. */
+function alhLionSide(r: Raster, x: number, y: number, k: number, d: 1 | -1) {
+  const { c } = alhC;
+  const at = (pts: Pt[]) => pts.map(([a, b]): Pt => [x + a * d * k, y + b * k]);
+  r.fill(at([[-8, -9], [-5, -10.4], [2, -10], [3, -4], [-7.4, -3.6]]), c.marbleS);
+  r.fill(at([[-8, -8], [-4.6, -8], [-4.4, -3], [-5.4, 0], [-4, 1.4], [-8, 1.4], [-7.6, -3]]), c.marbleS);
+  r.fill(at([[0, -9], [3.8, -9], [3.4, 0], [5, 1.4], [0.8, 1.4], [1, -3]]), c.marble);
+  r.fill(at([[-7, -9.6], [-4, -10.4], [1, -10.2], [0, -8.4], [-6, -8]]), c.marble);
+  r.fill(at(ellipse(2, -10.4, 4, 4.9)), c.marbleD);
+  r.fill(at([[2.2, -14.4], [5.6, -14], [6.4, -11.6], [8, -10.6], [8, -8.4], [5.4, -7.2], [2.8, -8]]), c.marble);
+  r.fill(at(ellipse(2.4, -14.8, 1.3, 1.5)), c.marble);
+  r.fill(at(ellipse(5.3, -11.8, 0.65, 0.65)), c.marbleD);
+  r.fill(at([[6, -9.4], [8, -9.5], [8, -8.9], [6, -8.7]]), c.marbleD);
+}
+
+function alhGuitar(r: Raster, f: Frame, x: number, y: number, angle: number, k: number) {
+  const { c } = alhC;
+  const at = (pts: Pt[]) => place(pts, x, y, angle, k);
+  // Along +x runs the neck. Half outline of the body: [along, half width].
+  const side: Pt[] = [[-13, 0.6], [-12.7, 3.6], [-11.3, 6.5], [-8.8, 8.2], [-6, 8.5], [-3.4, 7.5], [-1.4, 6], [0.6, 5.4], [2.6, 5.7], [4.6, 6.5], [6.8, 6.5], [8.5, 5.2], [9.5, 3], [9.8, 0.6]];
+  const body = (s: number): Pt[] => [...side.map(([a, w]): Pt => [-1 + (a + 1) * s, w * s]), ...[...side].reverse().map(([a, w]): Pt => [-1 + (a + 1) * s, -w * s])];
+  r.fill(at(body(1.07)), c.gtrS);
+  r.fill(at(body(0.94)), c.gtr);
+  r.fill(at([[-11, -4], [-7.4, -7], [-3, -5.6], [1, -4.4], [6, -5.2], [7.6, -2], [1, -1.6], [-8, 1]]), c.gtrL, c.gtr, 4);
+  r.fill(at(ellipse(3, 0, 2.9, 2.9)), c.gtrS);
+  r.fill(at(ellipse(3, 0, 2.1, 2.1)), c.ebony);
+  r.fill(at([[-7.4, -3.4], [-6, -3.4], [-6, 3.4], [-7.4, 3.4]]), c.gtrS);
+  r.fill(at([[3.8, -1.3], [26, -1], [26, 1], [3.8, 1.3]]), c.ebony);
+  for (let i = 0; i < 6; i++) r.fill(at([[11 + i * 2.6, -1.1], [11.4 + i * 2.6, -1.1], [11.4 + i * 2.6, 1.1], [11 + i * 2.6, 1.1]]), c.beardL);
+  r.fill(at([[25.8, -1.3], [32, -1.9], [32.4, 0], [32, 1.9], [25.8, 1.3]]), c.gtrS);
+  for (const a of [27.6, 29.4, 31.2]) for (const s of [-1, 1]) r.fill(at([[a - 0.4, s * 1.5], [a + 0.4, s * 1.5], [a + 0.4, s * 2.9], [a - 0.4, s * 2.9]]), c.stuccoL);
+  // The strings; the treble ones shiver with the tremolo.
+  const q = wave(f, 9) * 0.12;
+  for (const s of [-0.7, 0, 0.7]) r.fill(at([[-6.6, s * 1.6 - 0.13 + q], [26, s - 0.1], [26, s + 0.1], [-6.6, s * 1.6 + 0.13 + q]]), c.stuccoL);
+}
+
+function renderAlhambraC(r: Raster, f: Frame) {
+  const { c } = alhC;
+  // Sunset, deepening upwards.
+  r.fill(rect(-8, -8, 176, 50), c.sky0);
+  const bands: [number, number, number][] = [[c.sky0, c.sky1, 4], [c.sky0, c.sky1, 9], [c.sky1, c.sky2, 4], [c.sky1, c.sky2, 9], [c.sky2, c.sky3, 4], [c.sky2, c.sky3, 9], [c.sky3, c.sky4, 4], [c.sky3, c.sky4, 9]];
+  bands.forEach(([a, b, l], i) => r.fill([[-8, 4 + i * 3.7], [168, 2.4 + i * 3.7], [168, 8 + i * 3.7], [-8, 8 + i * 3.7]], a, b, l));
+  r.fill(ellipse(104, 32, 20, 13), c.sky4, c.sky3, 5);
+  for (const [x, y, w] of [[38, 15, 15], [108, 11, 17], [128, 20, 12]]) {
+    const s = x + wave(f, 0.1, x) * 1.8;
+    r.fill([[s - w, y + 0.8], [s - w * 0.3, y - 1.2], [s + w * 0.5, y - 0.6], [s + w, y + 0.4], [s + w * 0.2, y + 1.6]], y > 12 ? c.sky3 : c.sky2);
+  }
+  // Cypresses over the roofs.
+  for (const [x, top, w] of [[24, 15, 3.6], [31, 20, 3], [97, 17, 3.3], [134, 14, 3.8], [127, 21, 3]]) {
+    const s = wave(f, 0.5, x) * 0.5;
+    r.fill([[x - w * 0.8, 34], [x - w, 28], [x - w * 0.5 + s * 0.4, top + 6], [x + s, top], [x + w * 0.5 + s * 0.4, top + 6], [x + w, 28], [x + w * 0.8, 34]], c.cyp);
+    r.fill([[x + w * 0.1, 34], [x + s * 0.5, top + 5], [x + w * 0.5 + s * 0.4, top + 7], [x + w * 0.9, 28], [x + w * 0.7, 34]], c.cypL);
+  }
+
+  // The gallery round the court.
+  r.fill([[-8, 35], [0, 30], [160, 30], [168, 35]], c.roof);
+  for (let x = 1; x < 160; x += 4) r.fill([[x, 30.4], [x + 1.6, 30.4], [x + 1.8, 35], [x - 0.4, 35]], c.roofL);
+  r.fill(rect(-8, 34.6, 176, 1.2), c.frameL);
+  r.fill(rect(-8, 35.6, 176, 27), c.stucco, c.stuccoL, 4);
+  for (let x = 2; x < 160; x += 5) r.fill([[x, 36.6], [x + 1.7, 38.3], [x, 40], [x - 1.7, 38.3]], c.stuccoS);
+  const bays = [15, 25, 35, 93, 103, 113, 123, 133, 143];
+  bays.forEach((x, i) => alhBay(r, f, x, 10, 42, 63, i % 2 === 1));
+  for (const x of [10, 20, 30, 40, 88, 98, 108, 118, 128, 138, 148]) alhColumn(r, x, 48.4, 62.6);
+
+  // The pavilion stepping out, under the tiled dome it wore in Tárrega's day.
+  const dome: Pt[] = [[49, 25]];
+  for (let i = 0; i <= 20; i++) {
+    const a = Math.PI + (i / 20) * Math.PI;
+    dome.push([64 + Math.cos(a) * 14.6, 24 + Math.sin(a) * 13]);
+  }
+  dome.push([79, 25]);
+  r.fill(dome, c.dome, c.domeL, 3);
+  r.fill([[64, 11.4], [70, 12.6], [75, 16.6], [77.8, 24], [71, 24], [69, 16]], c.domeL);
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 7 - j; i++) {
+    const x = 64 + (i - (6 - j) / 2) * 4;
+    const y = 22.4 - j * 3;
+    r.fill([[x, y - 1.2], [x + 1.1, y], [x, y + 1.2], [x - 1.1, y]], c.domeY);
+  }
+  r.fill(rect(63.5, 7, 1, 5), c.domeY);
+  r.fill(ellipse(64, 8.4, 1.2, 1.2), c.domeY);
+  r.fill([[46, 28], [49, 24.4], [79, 24.4], [82, 28]], c.roof);
+  for (let x = 50; x < 79; x += 3.6) r.fill([[x, 24.6], [x + 1.4, 24.6], [x + 1.4, 28], [x - 0.3, 28]], c.roofL);
+  r.fill(rect(45, 27.8, 38, 1.4), c.frameL);
+  r.fill(rect(47, 29, 34, 35), c.stuccoL, c.stucco, 4);
+  r.fill(rect(47, 29, 3, 35), c.stuccoS);
+  for (let y = 31; y < 38; y += 3) for (let x = 52 + (y % 2) * 1.6; x < 80; x += 3.6) r.fill([[x, y - 1.1], [x + 1.3, y], [x, y + 1.1], [x - 1.3, y]], c.stuccoS);
+  alhBay(r, f, 64, 14, 38.4, 64, true);
+  alhBay(r, f, 52.6, 8.4, 41.6, 64, false);
+  alhBay(r, f, 75.4, 8.4, 41.6, 64, false);
+  for (const x of [48.4, 56.4, 57.8, 70.2, 71.6, 79.6]) alhColumn(r, x, 47.6, 64);
+
+  // The court floor, with its channel of water running towards us.
+  paintPlanes(r, alhFloorC, f);
+  r.fill(rect(-8, 62.4, 176, 1.6), c.marbleS);
+  r.tint([[88, 64], [140, 64], [120, 108], [10, 108]], { [c.floor0]: c.floor1, [c.floor1]: c.floor2, [c.floor2]: c.stucco }, 8);
+  r.fill([[60, 90], [68, 90], [74, 108], [54, 108]], c.marble);
+  r.fill([[61.6, 90], [66.4, 90], [70.6, 108], [57.4, 108]], c.water, c.waterL, 5);
+  for (let k = 0; k < 4; k++) {
+    const u = f.still ? k / 4 : (f.t * 0.12 + k / 4) % 1;
+    const w = 1 + u * 4;
+    r.fill(rect(64 - w / 2, 91 + u * 15, w, 0.7), c.spray);
+  }
+
+  // The fountain on its lions: a dark hollow under the bowl, so the pale stone stands out.
+  r.fill(ellipse(64, 86.4, 33, 5), c.floor0);
+  r.fill([[44, 64], [84, 64], [87, 78], [84, 86], [44, 86], [41, 78]], c.shade, c.marbleD, 4);
+  r.fill([[59.6, 66], [68.4, 66], [70, 87], [58, 87]], c.marbleD);
+  for (const [x, d] of [[43, -1], [85, 1]] as [number, 1 | -1][]) alhLionSide(r, x, 86, 1.12, d);
+  for (const x of [55.6, 72.4]) alhLionFront(r, x, 88.4, 1.14);
+  // The great twelve-sided bowl, its rim carved with a poem.
+  r.fill([[36, 62], [92, 62], [89, 67], [80, 70.6], [48, 70.6], [39, 67]], c.marbleS);
+  r.fill([[36, 61], [43, 65], [54, 67.2], [74, 67.2], [85, 65], [92, 61], [91.4, 64.6], [84, 68.2], [74, 70], [54, 70], [44, 68.2], [36.6, 64.6]], c.marble);
+  for (let i = 0; i < 11; i++) {
+    const x = 42 + i * 4.4;
+    const y = 68.2 - ((x - 64) / 28) ** 2 * 3.2;
+    r.fill([[x - 1.2, y - 0.5], [x + 1, y - 0.7], [x + 1.4, y + 0.3], [x - 0.8, y + 0.5]], c.marbleD);
+  }
+  r.fill(ellipse(64, 61, 28, 5), c.marble);
+  r.fill(ellipse(64, 61, 25.6, 3.9), c.water, c.waterL, 6);
+  for (const k of [0, 1]) {
+    const u = f.still ? 0.4 + k * 0.4 : (f.t * 0.35 + k * 0.5) % 1;
+    r.stroke(ellipse(64, 61, 5 + u * 18, 0.8 + u * 2.6), c.spray);
+  }
+  // The jet, and the drops falling back.
+  const h = 46 + wave(f, 1.3) * 0.8;
+  r.fill([[63, 61], [63.3, h], [64, h - 2], [64.7, h], [65, 61]], c.spray);
+  for (let k = 0; k < 26; k++) {
+    const u = f.still ? (k * 0.383) % 1 : (f.t * 0.75 + k * 0.383) % 1;
+    const s = (k % 2 ? 1 : -1) * (0.45 + ((k * 7) % 10) / 13);
+    const x = 64 + s * u * 11;
+    const y = h - 1 + (u * u * 1.35 - u * 0.35) * (61 - h);
+    r.fill([[x, y - 1.3], [x + 0.6, y], [x, y + 1], [x - 0.6, y]], k % 3 ? c.spray : c.waterL);
+  }
+  // Lions spout too.
+  for (const [x, d] of [[34, -1], [94, 1]]) {
+    for (let k = 0; k < 6; k++) {
+      const u = f.still ? k / 6 : (f.t * 0.9 + k / 6) % 1;
+      r.fill(ellipse(x + d * u * 4, 75.6 + u * u * 11, 0.6, 0.9), c.spray);
+    }
+  }
+
+  // The gift: the manuscript and a rose on a tiled bench.
+  r.fill([[13, 84], [41, 84], [44, 89], [12, 89]], c.marble);
+  r.fill(rect(12, 89, 32, 12), c.marbleS);
+  for (let i = 0; i < 8; i++) {
+    const x = 12 + i * 4;
+    r.fill(rect(x, 90.4, 4, 4.4), i % 2 ? c.tileB : c.tileG);
+    r.fill(rect(x, 94.8, 4, 4.4), i % 2 ? c.tileG : c.tileB);
+    for (const y of [92.6, 97]) r.fill([[x + 2, y - 1.5], [x + 3.3, y], [x + 2, y + 1.5], [x + 0.7, y]], i % 2 ? c.tileY : c.shirt);
+  }
+  r.fill([[15.4, 76], [32.6, 73.6], [36, 86.4], [18, 88]], c.marbleD);
+  r.fill([[14.8, 75], [32, 72.6], [35.4, 85.4], [17.4, 87]], c.shirt);
+  for (let j = 0; j < 3; j++) {
+    const y = 77 + j * 3.3;
+    const x = 17.2 + j * 0.8;
+    for (const d of [0, 0.9]) r.fill([[x, y + d], [x + 15, y - 2 + d], [x + 15, y - 1.65 + d], [x, y + 0.35 + d]], c.beardL);
+    for (let i = 0; i < 6; i++) r.fill(ellipse(x + 1.8 + i * 2.3, y + 0.5 - i * 0.3 - ((i + j) % 3) * 0.5, 0.62, 0.5), c.ebony);
+  }
+  r.fill([[35, 85.6], [41.6, 80.4], [42, 81], [35.6, 86.4]], c.cypL);
+  r.fill([[37.4, 84], [37, 80.8], [39.4, 82.2]], c.cypL);
+  r.fill(ellipse(42.6, 79.4, 2.7, 2.6), c.rose);
+  r.fill([[40.6, 78.6], [42.6, 77.2], [44.6, 78.6], [43.4, 79.8], [41.8, 79.6]], c.roseL);
+
+  // Tárrega, on a low stool, the guitar on his raised left knee.
+  const b = wave(f, 0.7) * 0.3;
+  r.fill(ellipse(120, 97.6, 25, 3), c.floor0);
+  for (const x of [108, 127]) r.fill([[x, 80], [x + 2.4, 80], [x + 2, 97], [x + 0.4, 97]], c.gtrS);
+  r.fill([[104, 77], [134, 77], [134, 81], [104, 81]], c.gtrS);
+  // Footstool.
+  r.fill([[131, 91], [145, 91], [146, 93], [130, 93]], c.roof);
+  for (const x of [132, 142.4]) r.fill(rect(x, 93, 1.8, 5), c.gtrS);
+  // Legs.
+  r.fill([[106, 72], [118, 71], [117, 80], [112, 96], [105, 96], [106, 82]], c.suit);
+  r.fill([[108, 77], [111, 77], [108.4, 96], [105.6, 96]], c.suitL);
+  r.fill([[116, 71], [132, 67], [140, 69.4], [142, 90], [135, 90], [133, 78], [118, 81]], c.suit);
+  r.fill([[133.4, 69], [138.6, 70], [140.6, 89], [138.4, 89], [136.4, 74]], c.suitL);
+  r.fill([[104.6, 95], [112, 95], [112, 98.6], [99.6, 98.6], [100.4, 96.8]], c.ebony);
+  r.fill([[135, 88.6], [142, 88.6], [147.6, 90.4], [147.6, 91.8], [134.8, 91.8]], c.ebony);
+  // Coat, shirt and tie.
+  r.fill([[111, 43 + b], [127, 43 + b], [133.4, 47 + b], [134, 60], [131, 78], [107, 78], [105, 60], [105.4, 47 + b]], c.suit);
+  r.fill([[111, 43 + b], [106, 47 + b], [105.4, 58], [107.6, 76], [110.4, 76], [109.4, 56]], c.suitL);
+  r.fill([[114.6, 42 + b], [123.4, 42 + b], [121, 62 + b], [117, 62 + b]], c.shirt);
+  r.fill([[113.4, 43 + b], [115.6, 43 + b], [118, 62 + b], [114, 54 + b]], c.suitL);
+
+  // Head: swept-back hair, round spectacles and the famous long beard.
+  r.fill(ellipse(119, 30.4 + b, 7.7, 8.6), c.hair);
+  r.fill([[112.6, 29 + b], [114, 26.4 + b], [119, 25 + b], [124, 26.4 + b], [125.4, 29 + b], [125, 37 + b], [121.6, 41 + b], [116.4, 41 + b], [113, 37 + b]], c.skin);
+  r.fill([[121, 26 + b], [124, 26.4 + b], [125.4, 29 + b], [125, 37 + b], [122.4, 39 + b], [122.6, 31 + b]], c.skinS);
+  r.fill([[111.4, 30 + b], [112.4, 24.4 + b], [117, 21.4 + b], [123, 22 + b], [126.6, 26 + b], [126.4, 31 + b], [124.6, 28.4 + b], [120, 26.4 + b], [115, 27 + b], [113.2, 30.4 + b]], c.hair);
+  r.fill([[113.6, 25.4 + b], [117, 22.6 + b], [121, 22.8 + b], [117, 24.4 + b], [114.4, 27 + b]], c.beard);
+  r.fill([[112.2, 33.4 + b], [114.6, 36 + b], [119, 35 + b], [123.4, 36 + b], [125.8, 33.4 + b], [126, 40 + b], [123.6, 47 + b], [119.4, 52.6 + b], [114.6, 47 + b], [112, 40 + b]], c.beard);
+  r.fill([[113.4, 38 + b], [115.6, 38.8 + b], [117.4, 48 + b], [115, 45 + b]], c.beardL);
+  r.fill([[118.2, 40.6 + b], [120, 40.6 + b], [120, 50 + b], [118.8, 49.4 + b]], c.beardL);
+  r.fill([[114.4, 36.6 + b], [119, 35.2 + b], [123.6, 36.6 + b], [122.4, 38 + b], [119, 37 + b], [115.6, 38 + b]], c.beardL);
+  r.fill([[117.4, 38 + b], [120.6, 38 + b], [119.8, 39 + b], [118.2, 39 + b]], c.skinS);
+  r.fill([[118.4, 30.6 + b], [119.8, 30.6 + b], [120.4, 34.4 + b], [117.8, 34.4 + b]], c.skinS);
+  for (const x of [115.9, 122.1]) {
+    r.fill([[x - 1.8, x < 119 ? 29.3 + b : 28.3 + b], [x, 28 + b], [x + 1.8, x < 119 ? 28.3 + b : 29.3 + b], [x + 1.6, x < 119 ? 28.9 + b : 29.9 + b], [x, 28.7 + b], [x - 1.6, x < 119 ? 29.9 + b : 28.9 + b]], c.hair);
+    r.fill(ellipse(x, 31.8 + b, 2.15, 2.05), c.domeY);
+    r.fill(ellipse(x, 31.8 + b, 1.6, 1.5), c.skin);
+    // His eyes are on the strings.
+    r.fill([[x - 1.3, 31.7 + b], [x, 32.1 + b], [x + 1.3, 31.7 + b], [x + 0.8, 32.7 + b], [x, 33 + b], [x - 0.8, 32.7 + b]], c.ebony);
+  }
+  r.fill(rect(117.9, 31.3 + b, 2.2, 0.6), c.domeY);
+
+  // The guitar, neck raised; then the arms that hold it.
+  alhGuitar(r, f, 117, 67 + b * 0.5, -0.47, 1.07);
+  r.fill([[105.4, 47 + b], [110, 46 + b], [109, 54 + b], [105.6, 58 + b], [112.4, 61.6 + b], [111, 65.4 + b], [101.6, 62.4 + b], [100.4, 58 + b]], c.suit);
+  r.fill([[105.4, 47 + b], [107, 47 + b], [103.6, 58.4 + b], [110.4, 62.8 + b], [109.6, 64.8 + b], [101.6, 62.4 + b], [100.4, 58 + b]], c.suitL);
+  r.fill([[111.4, 61.2 + b], [113.4, 62 + b], [112.2, 65.8 + b], [110.2, 65.2 + b]], c.shirt);
+  r.fill([[113, 61.8 + b], [115.6, 62 + b], [117, 63.8 + b], [116.4, 66.2 + b], [114, 66.8 + b], [112, 65.8 + b]], c.skin);
+  for (let i = 0; i < 3; i++) {
+    // Ring, middle and index fingers taking turns: the tremolo itself.
+    const q = wave(f, 7, -i * 2.1) * 0.5;
+    r.fill([[113.8 + i * 1.1, 64.6 - i * 0.7 + b], [115.2 + i * 1.1, 64 - i * 0.7 + b], [116.6 + i * 1.1 + q, 68 - i * 0.6 + b], [115.6 + i * 1.1 + q, 68.4 - i * 0.6 + b]], i % 2 ? c.skinS : c.skin);
+  }
+  r.fill([[129, 46 + b], [133.4, 47 + b], [140.6, 58 + b], [139.6, 62 + b], [136, 62 + b], [135, 58.4 + b], [129, 54 + b]], c.suit);
+  r.fill([[131.4, 47 + b], [133.4, 47 + b], [140.6, 58 + b], [139.8, 61 + b], [137.6, 57.6 + b]], c.suitL);
+  r.fill([[135.6, 59.4 + b], [140.4, 60 + b], [140, 56.8 + b], [136.4, 56 + b]], c.shirt);
+  r.fill([[135.6, 57 + b], [140.2, 57.4 + b], [140, 53.6 + b], [137.6, 52 + b], [134.8, 53.8 + b]], c.skin);
+  for (let i = 0; i < 4; i++) r.fill([[134 + i * 1.5, 54.8 - i * 0.8 + b], [135.2 + i * 1.5, 54.2 - i * 0.8 + b], [136.2 + i * 1.5, 57 - i * 0.8 + b], [135 + i * 1.5, 57.6 - i * 0.8 + b]], i % 2 ? c.skinS : c.skin);
+
+  // The arch in front of it all, dark against the light, its edge catching the sun.
+  const hole = alhArch(0).reverse();
+  r.fill([[-8, 108], [-8, -8], [168, -8], [168, 108], ...alhArch(2.6).reverse()], c.frame0, c.frame1, 6);
+  r.fill([...alhArch(2.6), ...hole], c.rim, c.stucco, 4);
+  // Carved stars in the spandrels and a dado of tiles.
+  for (let y = 4; y < 40; y += 6) for (let x = 4; x < 160; x += 6) {
+    const dx = (x - 80) / 77;
+    const dy = (y - 44) / 46;
+    if (dx * dx + dy * dy < 1.02) continue;
+    r.fill([[x, y - 2], [x + 0.7, y - 0.7], [x + 2, y], [x + 0.7, y + 0.7], [x, y + 2], [x - 0.7, y + 0.7], [x - 2, y], [x - 0.7, y - 0.7]], c.frameL);
+  }
+  for (const x0 of [-2, 154.4]) for (let y = 62; y < 102; y += 4) for (let i = 0; i < 2; i++) {
+    const x = x0 + i * 4;
+    r.fill(rect(x, y, 3.7, 3.7), (i + y / 2) % 2 ? c.tileB : c.tileG);
+    r.fill([[x + 1.85, y + 0.5], [x + 3.2, y + 1.85], [x + 1.85, y + 3.2], [x + 0.5, y + 1.85]], c.tileY);
+  }
+}
+
+// ---------------------------------------------------------------------------
 
 export const paintings: Painting[] = [
   {
@@ -8884,5 +9234,13 @@ export const paintings: Painting[] = [
     motifs: { viola: [97, 54, 25], telemann: [42, 50, 22], flowers: [62, 86, 18], crate: [137, 73, 17], city: [84, 28, 24] },
     render: renderTelemannC,
     look: { light: { at: [20, 14], r: 6, color: "#ffe6b0" }, subject: { colors: [teleC.c.vio, teleC.c.vioL, teleC.c.vioS] } },
+  },
+  {
+    id: "alhambra",
+    alt: "The Court of the Lions in the Alhambra at sunset, seen through a scalloped arch: a fountain plays above a ring of marble lions before a tile-domed pavilion and slender white columns, Francisco Tárrega, long-bearded and in spectacles, plays his guitar beside it, and a manuscript and a red rose lie on a tiled bench.",
+    colors: alhC.colors,
+    motifs: { guitar: [119, 65, 19], tarrega: [119, 36, 17], palace: [64, 32, 24], fountain: [64, 66, 25], gift: [29, 82, 15] },
+    render: renderAlhambraC,
+    look: { light: { at: [104, 27], color: "#ffcf90" }, subject: { colors: [alhC.c.gtr, alhC.c.gtrL, alhC.c.gtrS] } },
   },
 ];

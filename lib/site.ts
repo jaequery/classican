@@ -453,6 +453,14 @@ const composers = {
     money: "He directed the music of Hamburg’s five main churches, but his second wife’s gambling debts came to more than his yearly income. Friends, and sales of his published music, saved him from bankruptcy.",
     also: "His family forbade him music, so he composed in secret, and had written an opera by the age of 12. Bach made him godfather to his son Carl Philipp Emanuel.",
   },
+  "Francisco Tárrega": {
+    born: 1852,
+    died: 1909,
+    birthplace: "Villarreal, Spain",
+    origin: "Spanish",
+    money: "He lived by teaching and giving concerts, with help from wealthy admirers. One of them, an orange merchant, made it possible for him to study at the Madrid Conservatory.",
+    also: "As a boy he ran away from home three times, once to play in the cafés of Barcelona. His sight was poor from an early age, and his first guitar teacher was blind or nearly so.",
+  },
 } satisfies Record<string, Composer>;
 
 export type ComposerName = keyof typeof composers;
@@ -2881,6 +2889,30 @@ export const site: Site = {
         { text: "Later, in Hamburg, he fell in love with gardening. He confessed that he was insatiable for hyacinths and tulips.", motif: "flowers" },
         { text: "Handel promised him plants from England, then heard Telemann was dead. He wasn’t! Four years later Handel gladly found almost everything on his wish list.", motif: "crate" },
         { text: "Telemann ran the music at Hamburg’s five main churches for 46 years. In his whole life he wrote more than 3,000 pieces.", motif: "city" },
+      ],
+    },
+    {
+      title: "Recuerdos de la Alhambra",
+      composer: "Francisco Tárrega",
+      performer: "Carlo Alberto Boni, guitar (Wikimedia Commons, CC BY-SA 3.0)",
+      source: "https://commons.wikimedia.org/wiki/File:Recuerdos_de_la_Alhambra.ogg",
+      ogg: "https://upload.wikimedia.org/wikipedia/commons/a/a3/Recuerdos_de_la_Alhambra.ogg",
+      mp3: "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a3/Recuerdos_de_la_Alhambra.ogg/Recuerdos_de_la_Alhambra.ogg.mp3",
+      painting: "alhambra",
+      details: {
+        year: "1899",
+        composedYear: 1899,
+        place: "Málaga, Spain",
+        instruments: "Solo guitar",
+        reception: "It began as a private gift, called “Improvisation: To Granada!”. Tárrega later published it under its present title, in honour of the French guitarist Alfred Cottin. It is now one of his most admired and most played pieces.",
+      },
+      facts: [
+        { text: "It sounds like two guitars, but it is only one. The thumb plays the low notes while three fingers keep the melody going above.", motif: "guitar" },
+        { text: "Each melody note is plucked again and again, so fast that your ear hears one long note. This is called tremolo.", motif: "guitar" },
+        { text: "The title means “Memories of the Alhambra”, a palace in Granada built by Spain’s last Muslim rulers. Alhambra comes from the Arabic for “the red one”.", motif: "palace" },
+        { text: "Tárrega wrote it as a name-day gift for his pupil and patron, Concepción Gómez de Jacoby. They had admired the Alhambra together.", motif: "gift" },
+        { text: "Many people hear the Alhambra’s fountains in the rippling notes. It is a lovely idea, but there is no record of Tárrega saying so.", motif: "fountain" },
+        { text: "You may already know another Tárrega tune. Nokia’s famous ringtone comes from his guitar piece Gran Vals.", motif: "tarrega" },
       ],
     },
   ],
