@@ -1389,3 +1389,22 @@ Sources: [Jules Massenet (Wikipedia)](https://en.wikipedia.org/wiki/Jules_Massen
 - **Also:** His mother and relatives "forbade any musical activities", but he "composed in secret, even creating an opera at the age of 12". J. S. Bach made him "the godfather and namesake of his son Carl Philipp Emanuel".
 
 Sources: [Georg Philipp Telemann (Wikipedia)](https://en.wikipedia.org/wiki/Georg_Philipp_Telemann)
+
+### 100. Recuerdos de la Alhambra · Francisco Tárrega
+
+- **Year:** 1899 · `composedYear: 1899`. The autograph is dated 8 December 1899. Some sources say 1896, after Pujol's story that the idea came on a visit to the Alhambra; Buch calls that account speculation.
+- **Age:** 47
+- **Place:** Málaga, Spain (the autograph is signed "Málaga 8 Diciembre 1899")
+- **Instruments:** Solo guitar
+- **Reception:** The sources found do not describe a first performance. The autograph is titled "Improvisación ¡A Granada! Cantiga Árabe". The piece became known through "an early 20th-century publication edited by Tárrega and dedicated as an homage to the French guitarist Alfred Cottin", and is "one of Tárrega's most admired and performed compositions" (Buch).
+
+Sources: [Concepción Gómez de Jacoby: Tárrega’s Enigmatic Patron and Recuerdos de la Alhambra (David J. Buch)](http://michaelorenz.blogspot.com/2020/11/concepcion-gomez-de-jacoby-tarregas.html), [Recuerdos de la Alhambra (Wikipedia)](https://en.wikipedia.org/wiki/Recuerdos_de_la_Alhambra), [Recuerdos de la Alhambra (IMSLP)](https://imslp.org/wiki/Recuerdos_de_la_Alhambra_(T%C3%A1rrega,_Francisco))
+
+
+### Francisco Tárrega
+
+- **Born:** 1852, Villarreal, Spain · **Died:** 1909
+- **Money:** "He made his living by teaching privately and playing concerts." "A wealthy orange grower and merchant, Antonio Cánesa", offered him patronage and "enabled him to enter the Madrid Royal Conservatory in 1874"; Concepción Gómez de Jacoby was a later patron.
+- **Also:** At ten he "ran away and tried to start a musical career on his own by playing in coffee houses and restaurants in Barcelona"; he ran away twice more, both times to Valencia. His "eyesight was poor from an early age", and his first contact with the guitar came through "another blind or partially-sighted man", Manuel González.
+
+Sources: [Francisco Tárrega (Wikipedia)](https://en.wikipedia.org/wiki/Francisco_T%C3%A1rrega)
